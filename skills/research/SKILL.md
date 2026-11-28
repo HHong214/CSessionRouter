@@ -1,6 +1,6 @@
 ---
 name: research
-description: "Researches a question with the CSessionRouter router: official sources first, cheap read-only searchers, cross-checked claims and a cited answer with dated sources. Use only when the user asks the router or CSessionRouter to research something, as in research this with the router, or runs /CSessionRouter:research."
+description: "Researches a question with the CSessionRouter router: official sources first, cheap read-only searchers, cross-checked claims and a cited answer with dated sources. Use only when the user asks the router or CSessionRouter to research something, as in research this with the router, or runs /csessionrouter:research."
 argument-hint: "[question or topic]"
 ---
 

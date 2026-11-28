@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 - 2026-11-28
+
+- The plugin's name in its manifest is now lower case, `csessionrouter`, so it can be added to a claude.ai account and used in cloud sessions: the claude.ai sync accepts only lower-case letters, digits and hyphens in a plugin name. The commands are now `/csessionrouter:route`, `plan`, `research`, `tdd`, `review` and `improve`, and the two worker types are `csessionrouter:worker` and `csessionrouter:reader`. Nothing else changed: the rules are the same, it is still called CSessionRouter in words, and the data folder is still `~/.session-router`.
+- To move an install from the old name: `claude plugin uninstall CSessionRouter@csessionrouter`, then `claude plugin marketplace update csessionrouter`, then `claude plugin install csessionrouter@csessionrouter`.
+
 ## 1.3.0 - 2026-11-25
 
 - Plain words no longer start the plan, research and review skills: they answer only when you name the router or CSessionRouter, or type the command. The descriptions of all six skills are shorter, so they cost less to load in every session.

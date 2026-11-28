@@ -6,7 +6,7 @@ Read this at the start of a job. It is used when you give tasks a model and effo
 
 Start each worker with the Agent tool:
 
-- `subagent_type`: `"CSessionRouter:worker"` for a task that edits files, `"CSessionRouter:reader"` for one that only reads.
+- `subagent_type`: `"csessionrouter:worker"` for a task that edits files, `"csessionrouter:reader"` for one that only reads.
 - `model`: `haiku`, `sonnet`, `opus` or `fable`.
 - `effort`: `low`, `medium`, `high`, `xhigh` or `max`.
 - `description`: the task title exactly as in the plan (panel.md says why).

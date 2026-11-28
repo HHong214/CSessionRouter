@@ -1,6 +1,6 @@
 ---
 name: plan
-description: "Plans a job with the CSessionRouter router without carrying it out: done criteria and a task plan with a model and effort per task, saved and shown for approval. Use only when the user asks the router or CSessionRouter for a plan, as in plan this with the router, or runs /CSessionRouter:plan."
+description: "Plans a job with the CSessionRouter router without carrying it out: done criteria and a task plan with a model and effort per task, saved and shown for approval. Use only when the user asks the router or CSessionRouter for a plan, as in plan this with the router, or runs /csessionrouter:plan."
 argument-hint: "<task to plan>"
 ---
 
@@ -43,4 +43,4 @@ The same steps fit code, research, writing, analysis and reverse engineering. Gi
 End with:
 
 - the `Saved or changed:` list (memory.md), or `Saved or changed: nothing`;
-- one line saying the plan can be carried out with `/CSessionRouter:route`.
+- one line saying the plan can be carried out with `/csessionrouter:route`.

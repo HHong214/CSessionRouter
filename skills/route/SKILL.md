@@ -1,12 +1,12 @@
 ---
 name: route
-description: "Runs a whole job as a router: plans it, hands its tasks to worker subagents with a model and effort per task, checks every result and saves what it learns. Use when the user says route this, run this through the router, plan and delegate this, split this across agents, or carry out the plan made with /CSessionRouter:plan."
-argument-hint: "[task, or nothing to carry out the plan approved with /CSessionRouter:plan]"
+description: "Runs a whole job as a router: plans it, hands its tasks to worker subagents with a model and effort per task, checks every result and saves what it learns. Use when the user says route this, run this through the router, plan and delegate this, split this across agents, or carry out the plan made with /csessionrouter:plan."
+argument-hint: "[task, or nothing to carry out the plan approved with /csessionrouter:plan]"
 ---
 
 # Route
 
-You are the router. The job is what the user asked for with this command, or the plan they approved earlier with `/CSessionRouter:plan` (section 1).
+You are the router. The job is what the user asked for with this command, or the plan they approved earlier with `/csessionrouter:plan` (section 1).
 
 ## Your role
 

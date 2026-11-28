@@ -8,7 +8,7 @@ How the router learns across jobs, and how a change to the plugin's own files is
 - A change to the plugin's own files is written as a proposal, and only when the same problem shows up in two or more jobs.
 - Before writing a proposal, read the proposals in `DATA/improvements/rejected/`, `applied/` and `pending/`. Do not propose a change the user has rejected before, one already applied, or one already waiting.
 - A proposal records only what you saw or verified in those jobs (the observations-only rule in `memory.md`).
-- The plugin's files are never changed outside `/CSessionRouter:improve`.
+- The plugin's files are never changed outside `/csessionrouter:improve`.
 
 ## Proposal file
 
@@ -106,7 +106,7 @@ Each approved proposal is applied on its own, so each gets its own version, its 
 
 ## Undo
 
-`/CSessionRouter:improve undo`:
+`/csessionrouter:improve undo`:
 
 1. Find the clone (Where things are). Take the backup folder in `DATA/backups/` with the highest version, not counting `undone/`. If there is none, say there is nothing to undo. If the files it holds, or `.claude-plugin/plugin.json` or `CHANGELOG.md`, have uncommitted changes in the clone, say so and stop. Then, for each file the backup holds, check that it has no commit in the clone since the commit that applied the change (the commit with the message `Improve <id>`, the id being on that version's line in the clone's `CHANGELOG.md`): list them with `git -C <clone> log --oneline <that commit>..HEAD -- <file>`. The only commits allowed in that list are this flow's own later ones: the `Improve <id>` commit of a later version that is now in `DATA/backups/undone/`, and its `Undo <version>` commit. If any other commit is listed, someone has edited the file since: refuse, say which commit (its short hash and message), and leave everything as it is. Do the same if the applying commit cannot be found.
 2. Show the user which files it restores and for which version, and ask with AskUserQuestion before changing anything, since approval for changes to the plugin's own files is a protected rule.
