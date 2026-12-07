@@ -12,7 +12,7 @@ Phases: `research`, `ask`, `plan`, `design`, `delegate`, `review`, `close`.
 
 ## Calls per command
 
-**`route` and `tdd`, full flow:**
+**`route`, `route-auto` and `tdd`, full flow:**
 
 - First, as planning starts: `title` and `phase` (then `research`, `ask` or `plan` as planning moves), no tasks.
 - Once the plan is settled (approved, or shown and continuing): `total`, `tasks` and `phase: "delegate"`. `tasks` is `[{ title, kind, model, effort, after }]` in plan order, where `after` lists the numbers of the tasks it waits for.

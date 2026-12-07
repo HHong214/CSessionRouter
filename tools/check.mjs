@@ -26,7 +26,7 @@ if (!existsSync(join(ROOT, 'skills')) || !statSync(join(ROOT, 'skills')).isDirec
   console.log(`check: ${rootArg ?? ROOT} is not a CSessionRouter folder`); process.exit(2);
 }
 const ALWAYS_READ_LINES_MAX = 600;
-const ALWAYS_READ_BYTES_MAX = 54000; // UTF-8, CRLF counted as LF
+const ALWAYS_READ_BYTES_MAX = 57000; // UTF-8, CRLF counted as LF
 
 let passed = 0;
 const failures = [];
@@ -115,6 +115,18 @@ for (const d of skillDirs) {
     expect(referenceNames.has(m[1]), 'files', rel, i + 1, `reference table names ${m[1]}, which is not in reference/`);
   });
   expect(seen > 0, 'files', rel, 0, 'no reference table found');
+}
+
+// Auto mode starts only by its command: route-auto keeps disable-model-invocation.
+{
+  const rel = 'skills/route-auto/SKILL.md';
+  if (!exists(rel)) bad('files', rel, 0, 'missing: the auto mode skill is a file of this repository');
+  else {
+    const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(read(rel));
+    const keys = fm ? [...fm[1].matchAll(/^disable-model-invocation:[ \t]*(.*?)[ \t]*\r?$/gm)] : [];
+    expect(keys.length === 1 && keys[0][1] === 'true', 'files', rel, 1,
+      'frontmatter must hold one line "disable-model-invocation: true" (auto mode starts only by its command)');
+  }
 }
 
 // The agent shells: they exist, have a name and a description, and keep their disallowedTools.

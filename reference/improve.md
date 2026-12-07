@@ -54,6 +54,8 @@ These can never be proposed away:
 - no `max` effort unless the user asks;
 - the router does not build.
 
+`route-auto` is the one exception to the first two, and the user makes it by typing that command: for that job the router answers its own approvals and questions (`skills/route-auto/SKILL.md`). No proposal may widen what auto mode answers or does, make another command behave like it, or let anything but that command turn it on.
+
 These sections define or guard the protected rules:
 
 - `skills/route/SKILL.md`: "Your role";
@@ -61,7 +63,7 @@ These sections define or guard the protected rules:
 - `reference/checks.md`: "Every code task";
 - `reference/routing.md`: "Effort" and "Moving up and down while the job runs";
 - `reference/memory.md`: "Observations only" and "Notices";
-- anything in `reference/improve.md` or `skills/improve/SKILL.md`;
+- anything in `reference/improve.md`, `skills/improve/SKILL.md` or `skills/route-auto/SKILL.md`;
 - the two agent shells, `agents/worker.md` and `agents/reader.md`.
 
 A waiting proposal is not offered when it would remove or weaken a protected rule, or when its `file` and Before text fall in any of these sections. Tell the user which rule or section it touches, and move the file to `rejected/` with a note naming it.

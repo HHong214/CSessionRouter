@@ -19,7 +19,7 @@ Choose it from the question.
 
 Deep research is heavy: show the research plan and wait for the user's approval before any searcher starts. The research plan gives the angles, the number of searchers, each one's model and effort, and the sources they start from.
 
-A **wave** is a group of about four searchers started together. The next wave is briefed from what the first one found: its gaps and new angles.
+A **wave** is a group of searchers started together, in one message: all of them on standard depth, four to six on deep. The next wave is briefed from what the first one found: its gaps and new angles.
 
 ## Find the sources first
 
@@ -32,6 +32,8 @@ Before any reading, in this order:
 5. **Check each page's date or version.** If a page moved, follow the redirect and note the new address.
 6. **Rank:** official docs; then the official repository and release notes; then standards and papers; then the maintainers' own blogs; then other reputable sources. Skip content farms. Forums are hints only.
 7. **Confirm** each claim the answer rests on with a second independent source. Every citation carries the date it was read.
+
+Who does these steps: on quick and standard depth each searcher, as the first part of its task and for its own angle, so that none waits for another. On deep, one cheap reader does them first and its list goes into every searcher's brief, so that eight to twelve searchers do not each find the same owner.
 
 For non-technical topics, "official" means the original source: the paper, the official statistics, the organisation's own statement.
 

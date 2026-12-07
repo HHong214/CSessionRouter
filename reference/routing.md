@@ -12,7 +12,7 @@ Start each worker with the Agent tool:
 - `description`: the task title exactly as in the plan (panel.md says why).
 - `prompt`: the brief (briefing.md).
 
-Pass `model` and `effort` on every call, because the shells set neither. A worker that is continued with a message keeps the model and effort it started with. Where the Agent tool has a setting to run a worker in the background, set it, so that each result arrives when it is ready and not with the slowest of its wave. A job is not closed while a run is still out. Another plugin's specialist agent, or a built-in type (`Explore`, `web-fetch`), may be used instead when it fits the task better; set `model` and `effort` on it the same way.
+Pass `model` and `effort` on every call, because the shells set neither. A worker that is continued with a message keeps the model and effort it started with. Where the Agent tool has `run_in_background`, state it on every call. `true` for a task whose result frees a check, a review or another start: it then arrives when it is ready and not with the slowest of its wave. `false` for a group whose results you need together, while nothing else is out and none waits for a free place (planning's readers, a wave of searchers, the reviewers of one split review): started in one message, one turn reads them all. A job is not closed while a run is still out. Another plugin's specialist agent, or a built-in type (`Explore`, `web-fetch`), may be used instead when it fits the task better; set `model` and `effort` on it the same way.
 
 ## Work kinds
 
