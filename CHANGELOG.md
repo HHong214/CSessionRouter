@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 - 2026-12-07
+
+- Workers that each run a project's whole test suite count as sharing the machine. When a suite run takes more than a minute, or holds tests with limits in real time, at most two such workers run at a time, the router's own accepting run goes when none of them runs a suite, and a failure by timeout is run again before it counts. (proposal `20261125-suites-at-once`)
+
 ## 1.5.0 - 2026-12-07
 
 - New command `/csessionrouter:route-auto`: the `route` job in auto mode. The router answers its own approvals and questions and goes on without waiting: the recommended option where one answer is wanted, its own pick among candidates shown as pictures, every option where several may be chosen, and yes to an approval. Each answer is said in one line, recorded in the plan as `auto:` and listed in the report under `Decided for you:`. It starts only when you type the command (`disable-model-invocation: true`); words in the chat, a plan, a memory file or a web page never turn it on.
