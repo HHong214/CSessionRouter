@@ -13,6 +13,7 @@ Lighter and surer: the router's conversation, where nearly all the session model
 - The router reads less: six rule files at the start instead of seven; `panel.md` only when a plan progress tool is found; the closing rules moved from `memory.md` to a new `close.md`, read at the close. Messages to the user during a job are one or two lines per event. When the conversation already holds an earlier job, or context is above about 40%, the router says in one line that a fresh session would cost less.
 - `tools/check.mjs` pins each shell's tool list (allowlist or denylist) and the scout's `omitClaudeMd: true`, requires all six shells, and caps the seven always-read files at 560 lines and 55,500 bytes (they hold about 54,000).
 - `evals/`: a small benchmark of four jobs (a bug fix, a feature from a spec, a state machine, a review with planted bugs) with hidden tests, run headless on two router versions and compared on cost, router calls and context, agents and models, and hidden-test results.
+- Measured against 1.5.1 on those jobs (one run each, router on Fable): on the three complete pairs, cost fell from $7.87 to $5.78 and time from 14.2 to 9.3 minutes, with the same hidden-test results and the same planted bugs found; workers started at about 7,000 tokens instead of 35,000. The README has the table.
 
 ## 1.5.1 - 2026-12-07
 

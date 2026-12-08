@@ -246,6 +246,17 @@ Checked in headless test runs of version 1.0.0 (`claude -p` with the plugin load
 
 Version 1.5.0 (auto mode, the wave rules and the fewer-turns rules) has not been run in a job yet either. Its wording was tried as a paper exercise: fresh agents read the rule files and planned the same seven-piece job. On the 1.4.0 rules, both of two agents made the two builds that only call a module wait for that module's build. On the 1.5.0 rules none of three did, and all three held the acceptance of those builds until their whole check had run; a first wording of the rule got two of three and was tightened. Two agents given thirteen auto mode situations, and one given fourteen more on the final wording, answered each as the rules intend. Two reviewers on another model read the change twice, and their findings were confirmed and fixed. A paper exercise shows how a model reads the rules, not how a job runs.
 
+Version 1.6.0 was compared with 1.5.1 on the four jobs in `evals/` (one headless run per job and version, the router on Fable, 2026-12-08). The figures are the runs' own list-price cost and wall time:
+
+| Job | 1.5.1 | 1.6.0 | Hidden tests or planted bugs |
+|---|---|---|---|
+| Bug fix (`route-auto`) | $2.05, 2.7 min, router 9 calls | $1.87, 2.5 min, router 12 calls | 8/8 both |
+| Feature from a spec (`route-auto`) | $4.27, 10.1 min, router 16 calls | $2.68, 5.5 min, router 14 calls | 9/9 both |
+| Review with three planted bugs | $1.55, 1.4 min | $1.23, 1.3 min | all three found by both; 1.5.1 also listed five findings older than the change, 1.6.0 none |
+| State machine (`route-auto`) | $3.08, 7.2 min | cut short by a usage limit after the build | 13/13 both |
+
+On the three complete pairs, cost fell 27% ($7.87 to $5.78) and time 35%. Workers started at 6,000 to 7,000 tokens instead of 35,000. In the bug fix, though, the router made three more calls than before and its own cost rose: it read `close.md` in a turn of its own, started a lone worker in the background and ran the tests twice. The first two are fixed in the rules (`close.md` is read with the last acceptance; a lone run starts in the foreground), but that fix has not been run yet: the next run hit the account's usage limit. One run per job is a small sample.
+
 What the 1.0.0 runs showed:
 
 - The six skills and the two worker shells load.
