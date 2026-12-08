@@ -1,0 +1,5 @@
+{
+  "command": "route-auto",
+  "task": "Add parseDuration and formatDuration to src/duration.js exactly as SPEC.md describes, with tests.",
+  "expect": "tests first by one worker, locked, built by another, reviewed by another model; hidden tests P1-P6, F1-F2, R1 pass"
+}

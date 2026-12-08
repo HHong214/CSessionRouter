@@ -1,8 +1,6 @@
 # Panel
 
-Read this at the start of a command that makes panel calls; the list below says which do. The panel is an agents panel offered by another plugin; CSessionRouter works the same without it.
-
-If a tool whose description says it reports the progress of a plan to an agents panel is among your tools, keep it current. It may be deferred: load it with one ToolSearch call, query `+progress plan` (the `+` requires that word in the tool's name) and `max_results: 2`. Skip all of this silently if there is none.
+Read this only when a tool whose description says it reports the progress of a plan to an agents panel is among your tools; the list below says which commands make calls. It may be deferred: the command loads it with one ToolSearch call, query `+progress plan` (the `+` requires that word in the tool's name) and `max_results: 2`, and does not read this file when none is found. The panel is offered by another plugin; CSessionRouter works the same without it.
 
 The calls listed below are for a tool that takes those fields (`title`, `phase`, `total`, `tasks`, `done`, `finished`). Read the tool's own description first, and send only the fields it has.
 
@@ -38,4 +36,4 @@ The Agent call's `description` is the task title, exactly as in the plan (routin
 
 ## Worker steps
 
-Workers report their own steps with the tool that takes `done`, `total` and `note`, if they have one; their shells tell them how. You do not call it.
+Workers in a `-full` shell report their own steps with the tool that takes `done`, `total` and `note`, if they have one; their shells tell them how. The lean shells have no such tool. You do not call it.

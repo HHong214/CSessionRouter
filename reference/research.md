@@ -33,11 +33,11 @@ Before any reading, in this order:
 6. **Rank:** official docs; then the official repository and release notes; then standards and papers; then the maintainers' own blogs; then other reputable sources. Skip content farms. Forums are hints only.
 7. **Confirm** each claim the answer rests on with a second independent source. Every citation carries the date it was read.
 
-Who does these steps: on quick and standard depth each searcher, as the first part of its task and for its own angle, so that none waits for another. On deep, one cheap reader does them first and its list goes into every searcher's brief, so that eight to twelve searchers do not each find the same owner.
+Who does these steps: on quick and standard depth each searcher, as the first part of its task and for its own angle, so that none waits for another. On deep, one scout does them first and its list goes into every searcher's brief, so that eight to twelve searchers do not each find the same owner.
 
 For non-technical topics, "official" means the original source: the paper, the official statistics, the organisation's own statement.
 
-No website is hard-coded in this plugin. Where to look comes from `DATA/memory/sources.md` (format in `memory.md`) and from the steps above. Use doc tools and library-docs skills when they are installed; name the skill in the searcher's brief so it loads it.
+No website is hard-coded in this plugin. Where to look comes from `DATA/memory/sources.md` (format in `memory.md`) and from the steps above. Use doc tools and library-docs skills when they are installed: a searcher that needs one is a `reader-full` shell, with the skill named in its brief, since a scout has no skills and no MCP tools.
 
 Facts that depend on a version are never taken from your own memory or a searcher's: they come from a page that was read in this job.
 
@@ -52,7 +52,7 @@ Facts that depend on a version are never taken from your own memory or a searche
 ## Searchers
 
 - Split the topic into angles that do not overlap, one searcher per angle.
-- Searchers are `csessionrouter:reader` shells on Haiku (Sonnet for dense technical reading) at `low` or `medium`. The Agent call form, parallel starts and moving up are in `routing.md`.
+- Searchers are `csessionrouter:scout` shells on Haiku (Sonnet for dense technical reading) at `low` or `medium`. The Agent call form, parallel starts and moving up are in `routing.md`.
 - Each brief gives: the objective; where to look first; what to return; its limits (the tool-call budget for the depth, what is out of scope).
 - On deep research, run the searchers in waves (Depth): start one wave in one message, read its results, then brief the next.
 
@@ -68,7 +68,7 @@ A searcher returns 400 words or fewer:
 - Check each searcher's result against its brief (`checks.md`, non-code tasks).
 - Where sources conflict, look for the primary source, or report both sides.
 - A key claim with only one source is either confirmed by a second independent source or marked unconfirmed in the answer.
-- On standard and deep research, a cheap reader re-opens the cited pages for the key claims (the claim check). Give it the claims with their URLs; it returns, per claim, whether the page still says so.
+- On standard and deep research, a scout on Haiku re-opens the cited pages for the key claims (the claim check). Give it the claims with their URLs; it returns, per claim, whether the page still says so.
 
 ## Answer
 

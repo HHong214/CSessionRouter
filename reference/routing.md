@@ -6,13 +6,23 @@ Read this at the start of a job. It is used when you give tasks a model and effo
 
 Start each worker with the Agent tool:
 
-- `subagent_type`: `"csessionrouter:worker"` for a task that edits files, `"csessionrouter:reader"` for one that only reads.
+- `subagent_type`: the shell from the table below, as `"csessionrouter:<shell>"`.
 - `model`: `haiku`, `sonnet`, `opus` or `fable`.
 - `effort`: `low`, `medium`, `high`, `xhigh` or `max`.
 - `description`: the task title exactly as in the plan (panel.md says why).
 - `prompt`: the brief (briefing.md).
 
-Pass `model` and `effort` on every call, because the shells set neither. A worker that is continued with a message keeps the model and effort it started with. Where the Agent tool has `run_in_background`, state it on every call. `true` for a task whose result frees a check, a review or another start: it then arrives when it is ready and not with the slowest of its wave. `false` for a group whose results you need together, while nothing else is out and none waits for a free place (planning's readers, a wave of searchers, the reviewers of one split review): started in one message, one turn reads them all. A job is not closed while a run is still out. Another plugin's specialist agent, or a built-in type (`Explore`, `web-fetch`), may be used instead when it fits the task better; set `model` and `effort` on it the same way.
+Every worker pays to start before it does anything, and carries that start on every call it makes. The lean shells have only the tools their work needs, which makes them several times cheaper to start than the full ones. Use the leanest shell that can do the task:
+
+| Shell | Tools | Project's CLAUDE.md | For |
+|---|---|---|---|
+| `scout` | read, search, shell, web | no | Searches, lookups, web pages, mapping code while planning, check runs |
+| `reader` | read, search, shell | yes | Reading that needs the project's rules: confirming findings, reading tests before a lock, looking at screenshots |
+| `reviewer` | read, search, shell | yes | Every review and re-review (checks.md) |
+| `worker` | read, search, shell, edit, write | yes | Every task that edits files |
+| `worker-full`, `reader-full` | all but Agent (the reader also without edits) | yes | A task whose brief names skills, or that needs MCP tools (a browser), the web while editing, or notebooks |
+
+Pass `model` and `effort` on every call, because the shells set neither. A worker that is continued with a message keeps the model and effort it started with. Where the Agent tool has `run_in_background`, state it on every call. `true` for a task whose result frees a check, a review or another start while other runs are out: it then arrives when it is ready and not with the slowest of its wave. `false` for a run that would be the only one out, since a background start costs a turn of waiting, and for a group whose results you need together, while nothing else is out and none waits for a free place (planning's readers, a wave of searchers, the reviewers of one split review): started in one message, one turn reads them all. A job is not closed while a run is still out. Another plugin's specialist agent may be used instead when it fits the task better; set `model` and `effort` on it the same way.
 
 ## Work kinds
 
@@ -39,7 +49,7 @@ The models from lowest to highest: Haiku, Sonnet, Opus, Fable. The table is a st
 
 | Work | Starts on |
 |---|---|
-| `search`, `quick` (running commands, reading, fetching) | Haiku |
+| `search`, `quick` (running commands, reading, fetching), check runs | Haiku, at `low` for a check run |
 | `quick` edits, simple `test`s, simple `write` | Sonnet |
 | `build`, `refactor`, `debug`, `test`, `review`, `design`, `write`, `analyze`, `plan` | Opus |
 | `hard`, or after Opus fails | Fable |

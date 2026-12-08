@@ -25,8 +25,8 @@ const ROOT = rootArg !== null ? resolve(rootArg) : resolve(dirname(fileURLToPath
 if (!existsSync(join(ROOT, 'skills')) || !statSync(join(ROOT, 'skills')).isDirectory()) {
   console.log(`check: ${rootArg ?? ROOT} is not a CSessionRouter folder`); process.exit(2);
 }
-const ALWAYS_READ_LINES_MAX = 600;
-const ALWAYS_READ_BYTES_MAX = 57000; // UTF-8, CRLF counted as LF
+const ALWAYS_READ_LINES_MAX = 560;
+const ALWAYS_READ_BYTES_MAX = 55500; // UTF-8, CRLF counted as LF
 
 let passed = 0;
 const failures = [];
@@ -129,12 +129,18 @@ for (const d of skillDirs) {
   }
 }
 
-// The agent shells: they exist, have a name and a description, and keep their disallowedTools.
-const PINNED_DISALLOWED = {
-  'agents/worker.md': ['Agent'],
-  'agents/reader.md': ['Agent', 'Edit', 'Write', 'NotebookEdit'],
+// The agent shells: they exist, have a name and a description, and keep their tool lists.
+// A lean shell pins its allowlist (tools:), so it can never gain Agent or, read-only, an edit tool;
+// a full shell pins its denylist (disallowedTools:).
+const PINNED_SHELLS = {
+  'agents/worker.md': { key: 'tools', list: ['Read', 'Grep', 'Glob', 'Bash', 'Edit', 'Write'] },
+  'agents/reader.md': { key: 'tools', list: ['Read', 'Grep', 'Glob', 'Bash'] },
+  'agents/reviewer.md': { key: 'tools', list: ['Read', 'Grep', 'Glob', 'Bash'] },
+  'agents/scout.md': { key: 'tools', list: ['Read', 'Grep', 'Glob', 'Bash', 'WebFetch', 'WebSearch'], omitClaudeMd: true },
+  'agents/worker-full.md': { key: 'disallowedTools', list: ['Agent'] },
+  'agents/reader-full.md': { key: 'disallowedTools', list: ['Agent', 'Edit', 'Write', 'NotebookEdit'] },
 };
-for (const [rel, pinned] of Object.entries(PINNED_DISALLOWED)) {
+for (const [rel, pin] of Object.entries(PINNED_SHELLS)) {
   if (!exists(rel)) continue; // the check in section 2 reports a missing shell
   const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(read(rel));
   expect(fm, 'files', rel, 1, 'no frontmatter');
@@ -142,24 +148,30 @@ for (const [rel, pinned] of Object.entries(PINNED_DISALLOWED)) {
   for (const key of ['name', 'description']) {
     expect(new RegExp(`^${key}:`, 'm').test(fm[1]), 'files', rel, 1, `frontmatter has no ${key}`);
   }
-  const all = [...fm[1].matchAll(/^disallowedTools:[ \t]*(.*?)[ \t]*\r?$/gm)];
-  if (all.length === 0) { bad('files', rel, 1, `frontmatter has no disallowedTools (${pinned.join(', ')} expected)`); continue; }
-  if (all.length > 1) { bad('files', rel, 1, `frontmatter has ${all.length} disallowedTools lines, expected one`); continue; }
+  const other = pin.key === 'tools' ? 'disallowedTools' : 'tools';
+  expect(!new RegExp(`^${other}:`, 'm').test(fm[1]), 'files', rel, 1, `frontmatter must not hold ${other} (this shell pins ${pin.key})`);
+  if (pin.omitClaudeMd) {
+    expect(/^omitClaudeMd:[ \t]*true[ \t]*\r?$/m.test(fm[1]), 'files', rel, 1, 'frontmatter must hold "omitClaudeMd: true"');
+  }
+  const pinned = pin.list;
+  const all = [...fm[1].matchAll(new RegExp(`^${pin.key}:[ \\t]*(.*?)[ \\t]*\\r?$`, 'gm'))];
+  if (all.length === 0) { bad('files', rel, 1, `frontmatter has no ${pin.key} (${pinned.join(', ')} expected)`); continue; }
+  if (all.length > 1) { bad('files', rel, 1, `frontmatter has ${all.length} ${pin.key} lines, expected one`); continue; }
   const m = all[0];
   if (m[1] === '' || /[\[\]"']/.test(m[1])) {
-    bad('files', rel, 1, `disallowedTools must be written on one line as a comma-separated list, expected "${pinned.join(', ')}"`);
+    bad('files', rel, 1, `${pin.key} must be written on one line as a comma-separated list, expected "${pinned.join(', ')}"`);
     continue;
   }
   const got = m[1].split(',').map((t) => t.trim()).filter(Boolean);
   const same = got.length === pinned.length && pinned.every((t) => got.includes(t));
-  expect(same, 'files', rel, 1, `disallowedTools is "${got.join(', ')}", expected "${pinned.join(', ')}"`);
+  expect(same, 'files', rel, 1, `${pin.key} is "${got.join(', ')}", expected "${pinned.join(', ')}"`);
 }
 
 // ---- 2. paths
 const OUTSIDE = new Set(['PLAN.md', 'PROGRESS.md', 'INDEX.md', 'sources.md', 'process-notes.md', 'config.md',
   'CHANGELOG.md', 'README.md', 'CLAUDE.md']);
 const agentNames = new Set(ruleFiles.filter((f) => f.startsWith('agents/')).map((f) => f.slice('agents/'.length)));
-for (const n of ['worker.md', 'reader.md']) {
+for (const n of Object.keys(PINNED_SHELLS).map((r) => r.slice('agents/'.length))) {
   expect(agentNames.has(n), 'paths', `agents/${n}`, 0, 'missing: the agent shell is a file of this repository');
 }
 for (const f of ruleFiles) {
@@ -315,7 +327,7 @@ const tracked = trackedTextFiles();
 
 // ---- 9. size
 {
-  const files = ['skills/route/SKILL.md', ...['memory', 'planning', 'routing', 'briefing', 'methods', 'checks', 'panel'].map((n) => `reference/${n}.md`)];
+  const files = ['skills/route/SKILL.md', ...['memory', 'planning', 'routing', 'briefing', 'methods', 'checks'].map((n) => `reference/${n}.md`)];
   let total = 0;
   let bytes = 0;
   for (const f of files) {
@@ -324,8 +336,8 @@ const tracked = trackedTextFiles();
     total += (text.match(/\n/g) || []).length;
     bytes += Buffer.byteLength(text, 'utf8');
   }
-  expect(total <= ALWAYS_READ_LINES_MAX, 'size', 'skills/route/SKILL.md', 0, `the eight always-read files hold ${total} lines together (${ALWAYS_READ_LINES_MAX} at most)`);
-  expect(bytes <= ALWAYS_READ_BYTES_MAX, 'size', 'skills/route/SKILL.md', 0, `the eight always-read files hold ${bytes} bytes together (${ALWAYS_READ_BYTES_MAX} at most)`);
+  expect(total <= ALWAYS_READ_LINES_MAX, 'size', 'skills/route/SKILL.md', 0, `the seven always-read files hold ${total} lines together (${ALWAYS_READ_LINES_MAX} at most)`);
+  expect(bytes <= ALWAYS_READ_BYTES_MAX, 'size', 'skills/route/SKILL.md', 0, `the seven always-read files hold ${bytes} bytes together (${ALWAYS_READ_BYTES_MAX} at most)`);
 }
 
 // ---- 10. kept text
@@ -343,7 +355,8 @@ const tracked = trackedTextFiles();
   keep(B, hasLine(B, 'Budget:'), 'the template line "Budget:"');
 
   const M = 'reference/methods.md';
-  keep(M, has(M, '1. **Test task.** One worker writes tests from the done criteria, runs them and shows they fail for the right reason. When the thing under test moves, changes over time or follows inputs that change (a list, a page, an animation, a window), the brief asks for tests of the changes as well as of the settled state: each input changing while it runs, the first moment, and an empty or cleared state.'), 'step 1 of the tests-first method');
+  keep(M, has(M, '1. **Test task.** One worker writes tests from the done criteria, runs them and shows they fail for the right reason. When the thing under test moves, changes over time or follows inputs that change (a list, a page, an animation, a window), the brief asks for tests of the changes as well as of the settled state: each input changing while it runs, the first moment, an empty or cleared state, and what is left after a close, a cancel or an end, and on a reopen.'), 'step 1 of the tests-first method');
+  keep(M, has(M, 'and for a mutation probe on that build: three to five deliberate one-line breaks'), 'the mutation probe of step 1');
   keep(M, has(M, '2. **Lock.** First read the new tests\' edge cases against the done criteria or the contract, working each literal expected value with the stated rules; a wrong case goes back to the test worker. When the tests call a typed interface, the test worker also type-checks its test file against the stated signatures, because a test runner may not type-check. Then you record the list of test files and their hashes. When that takes more than one command, have a cheap worker do it.'), 'step 2 of the tests-first method');
 
   const P = 'reference/planning.md';

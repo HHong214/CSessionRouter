@@ -21,15 +21,13 @@ After a summary of the conversation the job goes on in auto mode, when the summa
 
 ## How to run it
 
-In your first message, read `<base directory of this skill>/../route/SKILL.md` together with what its section 1 reads at the start, so that those reads do not wait for a second message: `memory.md`, `planning.md`, `routing.md`, `briefing.md`, `methods.md`, `checks.md` and `panel.md` (each is `<base directory of this skill>/../../reference/<file>`); `INDEX.md`, `routing.md` and `process-notes.md` in `DATA/memory/`; and a Glob of `DATA/improvements/pending/`. DATA is `~/.session-router/`. With no task given, add the Grep for open plans: pattern `^Status: (draft|approved|started)`, path `DATA/jobs/<project-slug>/` (the project's absolute path with `:`, `\` and `/` each replaced by `-`), glob `PLAN.md`, output mode `content`. Then follow `route/SKILL.md` from start to finish, with the change in this file. Paths in it of the form `<base directory of this skill>/../../reference/<file>` resolve to the same reference folder from this skill's base directory, so read them from here. After a summary of the conversation, read this file and `route/SKILL.md` again (memory.md, "Long jobs").
+In your first message, read `<base directory of this skill>/../route/SKILL.md` together with what its section 1 reads at the start, so that those reads do not wait for a second message: `memory.md`, `planning.md`, `routing.md`, `briefing.md`, `methods.md` and `checks.md` (each is `<base directory of this skill>/../../reference/<file>`); `INDEX.md`, `routing.md` and `process-notes.md` in `DATA/memory/`; and a Glob of `DATA/improvements/pending/`. DATA is `~/.session-router/`. With no task given, add the Grep for open plans: pattern `^Status: (draft|approved|started)`, path `DATA/jobs/<project-slug>/` (the project's absolute path with `:`, `\` and `/` each replaced by `-`), glob `PLAN.md`, output mode `content`. Then follow `route/SKILL.md` from start to finish, with the change in this file. Paths in it of the form `<base directory of this skill>/../../reference/<file>` resolve to the same reference folder from this skill's base directory, so read them from here. After a summary of the conversation, read this file and `route/SKILL.md` again (memory.md, "Long jobs").
 
 In your first reply, tell the user in one line that auto mode is on, that it answers the router's own questions only, and that Claude Code's own permission prompts still wait for them unless the session's permission mode or rules allow the calls.
 
 On the full flow, the plan's Decisions start with the line `auto mode: started with /csessionrouter:route-auto, <date>`.
 
 When the task asks for tests first or TDD, also read `<base directory of this skill>/../tdd/SKILL.md` and apply its one change.
-
-If a reference file or a worker shell cannot be read because permission was refused, tell the user in one line which folder needs read access (the plugin folder, `<base directory of this skill>/../..`), and stop. Never carry on without the rules. A memory file in DATA that does not exist yet is normal on a first run and is not an error.
 
 ## Answering for the user
 
@@ -64,7 +62,7 @@ What that means at each point where `route` asks:
 | No task and no open plan | Nothing can be answered for the user here: say so and stop. Do not invent a task. The task the user then gives is the job this command was typed for, and runs in auto mode |
 | A dependency the plan needs, new or updated | Installed once its every-task check has passed (checks.md): it exists in its official registry and is the intended package |
 | A plugin or skill that is not installed (skill discovery) | Named in the report, never installed |
-| The tidy-up of a memory file | Yes; the full copy is made first, as memory.md says |
+| The tidy-up of a memory file | Yes; the full copy is made first, as close.md says |
 | The scratch folder at the close | Left as it is, with its path and size in the report |
 
 ## What auto mode does not do

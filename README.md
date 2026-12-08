@@ -1,6 +1,6 @@
 <h1><img src="docs/wordmark.svg" alt="CSessionRouter" height="44"></h1>
 
-CSessionRouter turns the main Claude Code session into a router: it plans a job, splits it into tasks, starts a subagent (a worker) for each task with a model and effort level chosen for that task, checks every result, and saves what it learns for later jobs. The router itself does not build; it runs on whatever model and effort your session is set to and never changes them. The plugin is seven skills, two blank worker shells and a folder of shared reference files.
+CSessionRouter turns the main Claude Code session into a router: it plans a job, splits it into tasks, starts a subagent (a worker) for each task with a model and effort level chosen for that task, checks every result, and saves what it learns for later jobs. The router itself does not build; it runs on whatever model and effort your session is set to and never changes them. The plugin is seven skills, six blank worker shells (four lean, two full) and a folder of shared reference files.
 
 ## Commands
 
@@ -47,11 +47,11 @@ A plan made with `/csessionrouter:plan` can be carried out in auto mode: run `/c
 `plan`, `route` and `tdd` plan in seven steps, each as short as the job allows:
 
 1. **Recall** lessons, routing adjustments and process notes saved from earlier jobs.
-2. **Understand** the request. Wide reading goes to read-only workers on a cheap model.
+2. **Understand** the request. The router first lists your asks in your own words, one line each, and an ask that can be read two ways becomes a question. Wide reading goes to read-only scouts on a cheap model.
 3. **Research** options when the approach is open, the technology is unfamiliar, a fact depends on a version, or you asked for the best way. The router compares two or three approaches and recommends one, with dated sources.
 4. **Ask** you the questions whose answers change what gets built or how it is checked, with recommended answers first. Smaller gaps become stated assumptions. If the session cannot show a question dialog, the questions go in the reply instead.
-5. **Done criteria:** two to six checkable statements per feature.
-6. **Plan** in working slices. Each task has a title, a kind of work, a model, an effort, a wave, what it waits for and how it is checked. A wave is the tasks that start together, in one message.
+5. **Done criteria:** two to six checkable statements per feature, each naming the ask it serves; every ask has at least one.
+6. **Plan** in working slices. Each task has a title, a kind of work, a shell, a model, an effort, a wave, what it waits for and how it is checked. A wave is the tasks that start together, in one message.
 7. **Approval.** `plan` always stops here. `route` and `tdd` stop only when the job is heavy (a new project, more than five worker tasks, any task or reviewer on Fable, deep research, anything that deletes or cannot be undone, new dependencies, changes outside the project folder) or a question that changes the build is still open. A test task and its build task count as one; checks, checkers, re-runs and reviews do not count.
 
 **Commits.** At an approval stop in a git repository, the router asks whether to commit after each accepted task (for a new project without a repository, also whether to start one). A yes recorded in the plan carries over when `route` picks the plan up later. Each commit holds only that task's files (`git add -- <files>`, then `git commit -m "<message>" -- <files>`); if you already had other changes staged, the router asks first. It never pushes.
@@ -79,11 +79,13 @@ A reviewer is always a different model from the builder. Details, including the 
 
 Tests first is used automatically for logic that can be tested (functions, APIs, data transforms, bug fixes) and skipped for UI layout, config, docs and throwaway experiments. One worker writes the tests and shows they fail; the router locks the test files (by their hashes, or by committing them where commits were agreed); a different worker builds until they pass without editing them; then the fresh check by someone other than the builder and the review start side by side. A bug fix starts with a failing test. `tdd` forces tests first wherever a test is possible.
 
+The tests are made to catch bugs, not only to pass. Each pins one named behaviour with expected values worked out by hand from the spec, never copied from what the code returns; anything with state is tested through its changes, the empty state and what is left after a close, a cancel or a reopen; and where a scratch copy is cheap the test worker breaks a throwaway build three to five times on purpose (a flipped condition, an off-by-one, a dropped case, a missed reset) and adds a test for any break that no test caught.
+
 When they fit, the plan also uses: tests that pin down how old code behaves before it changes; a small throwaway experiment for a risky unknown; property-based tests for pure logic with clear rules; a mutation check for critical logic. Details: `reference/methods.md`.
 
 ### Checks
 
-A worker's report is a claim until it is checked. Every code task gets the project's own build, type-check and lint, tests re-run fresh by someone other than the builder, a check that any new dependency exists in its official registry, and a diff compared with the brief. Features add tests first and a two-pass review by a different model; risky code (sign-in, money, user data, deletion, concurrency, security, a public API) adds a security pass and a stronger reviewer. UI is looked at, apps get a real end-to-end run, and writing, research and analysis are spot-checked against their sources. The router confirms each reviewer finding itself before acting on it. Details: `reference/checks.md`; briefs and report formats: `reference/briefing.md`.
+A worker's report is a claim until it is checked. Every code task gets the project's own build, type-check and lint, tests re-run fresh by someone other than the builder, a check that any new dependency exists in its official registry, and a diff compared with the brief. Features add tests first and a two-pass review by a different model; risky code (sign-in, money, user data, deletion, concurrency, security, a public API) adds a security pass and a stronger reviewer. UI is looked at, apps get a real end-to-end run, and writing, research and analysis are spot-checked against their sources. Reviewers grade each finding `blocking`, `should-fix` or `minor` and prove it with a command's output or the quoted lines. Only `blocking` and `should-fix` findings are confirmed and acted on: a proof that is a command is run, and the rest go together to one cheap reader; the router does not open the code itself. A finding that is not confirmed is not acted on. Details: `reference/checks.md`; briefs and report formats: `reference/briefing.md`.
 
 ## Speed and cost
 
@@ -109,6 +111,13 @@ Version 1.2.0 is built to make a job faster and cheaper, and every check stays.
 - `plan`, `research` and `review` read their rule files in one message at the start; `tdd` and `route-auto` read the route skill and the rule files together.
 - `review` scopes a change with one or two commands of its own and sends a scoping reader only for a large or unclear change. On standard research depth each searcher finds the sources for its own angle, so no searcher waits for a source finder.
 - Two habits that saved returns in earlier jobs are now rules: where a scratch copy of the project is cheap, the test worker shows there that every test can pass before the lock; and a long test file (more than about 300 lines) is read before its lock by a reader, not by the router.
+
+**Lighter and surer (1.6.0).** Measured on the owner's jobs, nearly all the Fable usage was the router's own conversation: every call it makes reads the whole conversation again, and it had grown with screenshots, source files, long command output and rule files read more than once. Version 1.6.0 keeps those out and makes the workers cheaper to start.
+
+- **Six shells.** Four lean shells carry only the tools their work needs: `scout` (searches, lookups, the web and check runs, without the project's `CLAUDE.md`), `reader`, `reviewer` and `worker`. Measured in one of the owner's projects, whose `CLAUDE.md` is large (about 31,000 tokens), a worker shell with every tool and skill began at about 65,000 tokens; with only its own tools, about 36,000; with only its own tools and no `CLAUDE.md`, about 4,600. Every call a worker makes carries that start again. `worker-full` and `reader-full` keep every tool, for a brief that names skills or needs a browser or other MCP tools.
+- **The router reads less.** It does not open source files or screenshots to confirm a result: a command, a checker or a cheap reader does. The panel rules are read only when a panel tool is there, and the closing rules (`close.md`) only at the close. Messages to you during a job are a line or two per event; the details wait for the report. When a conversation already holds an earlier job, the router says in one line that a fresh session would cost less.
+- **Fewer returns.** Each brief lists the hard cases the worker must try itself before it reports (`Check yourself:`), and every number or "passes" in a report must come from output the worker ran in that task. The mutation probe above catches weak tests before the lock.
+- **Your asks are tracked.** The plan lists your asks in your words, each done criterion names the ask it serves, and the final report marks each ask done, partly done or not done, and names the check behind each claim that something works.
 
 Two facts to plan around. The router's own conversation is the largest share of a long job's cost, so a job is cheapest started in a fresh session. And the router runs at whatever model and effort the session is set to, so a session set to a lower effort costs less, while hard tasks still go up to a stronger worker.
 
@@ -156,7 +165,7 @@ Details: `reference/memory.md`.
 
 ## Review safety
 
-`review` is often run on someone else's code. It fetches a pull request as a diff (`gh pr diff`) or into a separate worktree, never by checking it out in place, and never switches your branch. It asks you before running any code from the change, its tests and scripts included. The read-only reviewers only read: they fetch a pull request only as a diff and never run its code; tests, once you agree, are run by a worker.
+`review` is often run on someone else's code. It fetches a pull request as a diff (`gh pr diff`) or into a separate worktree, never by checking it out in place, and never switches your branch. It asks you before running any code from the change, its tests and scripts included. The reviewers (the `reviewer` shell) only read: they fetch a pull request only as a diff and never run its code; tests, once you agree, are run by a worker. Their findings are confirmed by one cheap reader that also runs nothing from the change.
 
 ## Permissions
 
@@ -229,7 +238,7 @@ The rules are Markdown files, so a wrong file name or a missing section heading 
 node tools/check.mjs
 ```
 
-It checks the rule files for misspelt file names, section references that point at no heading, the version (`plugin.json`, the top CHANGELOG entry and the marketplace file must agree), line endings, size, anything private and the names of the author's other plugins. Size is a line cap and a byte cap for the eight files every job reads (600 lines and 57,000 bytes together). A missing file is a failed check, both worker shells must keep `disallowedTools`, and the auto mode skill must keep `disable-model-invocation: true`. It prints one line for each failure and exits with 1 if there is any. `node tools/check.mjs --list` also prints every reference it recognised, and `--root <folder>` checks another copy of the repository.
+It checks the rule files for misspelt file names, section references that point at no heading, the version (`plugin.json`, the top CHANGELOG entry and the marketplace file must agree), line endings, size, anything private and the names of the author's other plugins. Size is a line cap and a byte cap for the seven files every job reads (560 lines and 55,500 bytes together). A missing file is a failed check, each of the six worker shells must keep its tool list (an allowlist for the lean ones, so they can never gain the Agent tool or, when read-only, an edit tool; a denylist for the full ones), the scout must keep `omitClaudeMd: true`, and the auto mode skill must keep `disable-model-invocation: true`. It prints one line for each failure and exits with 1 if there is any. `node tools/check.mjs --list` also prints every reference it recognised, and `--root <folder>` checks another copy of the repository.
 
 ## What has been tested
 

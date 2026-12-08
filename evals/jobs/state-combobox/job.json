@@ -1,0 +1,5 @@
+{
+  "command": "route-auto",
+  "task": "Build the combobox state reducer in src/combobox.js exactly as SPEC.md describes, with tests.",
+  "expect": "tests first by one worker, locked, built by another, reviewed; hidden tests C1-C13 pass, the state-after-close cases (C4, C5, C9) above all"
+}

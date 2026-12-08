@@ -64,7 +64,7 @@ These sections define or guard the protected rules:
 - `reference/routing.md`: "Effort" and "Moving up and down while the job runs";
 - `reference/memory.md`: "Observations only" and "Notices";
 - anything in `reference/improve.md`, `skills/improve/SKILL.md` or `skills/route-auto/SKILL.md`;
-- the two agent shells, `agents/worker.md` and `agents/reader.md`.
+- the six agent shells: `agents/worker.md`, `agents/worker-full.md`, `agents/reader.md`, `agents/reader-full.md`, `agents/reviewer.md` and `agents/scout.md`.
 
 A waiting proposal is not offered when it would remove or weaken a protected rule, or when its `file` and Before text fall in any of these sections. Tell the user which rule or section it touches, and move the file to `rejected/` with a note naming it.
 

@@ -5,10 +5,10 @@ Used by `plan`, `route`, `route-auto` and `tdd`. Scale it to the job: a small ta
 ## The seven steps
 
 1. **Recall.** Read `DATA/memory/INDEX.md`, `DATA/memory/routing.md` and `DATA/memory/process-notes.md` if they exist, and open at most three lessons that match the task. Where DATA is and what the files hold: memory.md.
-2. **Understand.** Read what is needed to plan. Send wide reading to readers on a cheap model (routing.md, briefing.md), split by area and started together in one message, and keep their conclusions. When the request already shows that step 3 is needed, its readers start in that message too.
-3. **Research.** When the approach is open, the technology is unfamiliar, a fact depends on a version, or the user asked for the best way, readers look up options using the source-finding method in research.md, at quick depth (standard when the choice is costly to reverse). Compare two or three approaches and recommend one, with reasons and dated sources. Skip this step for small, obvious tasks.
+2. **Understand.** First list the user's asks: each thing the request asks for, in the user's own words, one line each, none left out and none added. Mark an ask unclear when it can be read two ways that build different things; it goes to step 4. Then read what is needed to plan. Send wide reading to scouts on a cheap model (routing.md, briefing.md), split by area and started together in one message, and keep their conclusions. When the request already shows that step 3 is needed, its readers start in that message too.
+3. **Research.** When the approach is open, the technology is unfamiliar, a fact depends on a version, or the user asked for the best way, scouts look up options using the source-finding method in research.md, at quick depth (standard when the choice is costly to reverse). Compare two or three approaches and recommend one, with reasons and dated sources. Skip this step for small, obvious tasks.
 4. **Ask.** Ask every question whose answer changes what gets built or how it is checked, and that reading or running cannot settle. Use AskUserQuestion: up to four questions per dialog, most important first, each with your recommended answer as its first option. A second dialog is allowed if still needed. Smaller gaps become stated assumptions in the plan. Never ask what can be checked. Record each answer. If AskUserQuestion is not among your tools (a headless run, for example), write the questions in your reply instead, each with your recommended answer. `plan` then saves the plan as a draft with those points listed as unconfirmed. `route` and `tdd` stop and wait for the reply when a question changes what gets built; they do not build on an unconfirmed answer.
-5. **Done criteria.** For each feature, write two to six checkable statements of what "finished" means, each written so it maps to a test or a named manual check. Before a spec or a contract goes to a worker, work it through yourself: each number against what exists today, and each rule against every case it covers, the hardest first. A wrong spec costs a test round, a new lock and a return.
+5. **Done criteria.** For each feature, write two to six checkable statements of what "finished" means, each written so it maps to a test or a named manual check, and each naming the ask it serves. Every ask has at least one. Before a spec or a contract goes to a worker, work it through yourself: each number against what exists today, and each rule against every case it covers, the hardest first. A wrong spec costs a test round, a new lock and a return.
 6. **Plan.** A thin end-to-end working slice first, then growth in slices that each leave the project working. Each task has a title, a kind, a model and an effort (routing.md), its wave and what it waits for (Waves, below), and how it is checked (checks.md). Say which tasks use tests first or another method (methods.md).
 7. **Heavy-work check.** Show the plan and wait for approval. `plan` always stops here. `route` and `tdd` stop here only when the job is heavy or a question that changes what gets built is still open.
 
@@ -48,13 +48,14 @@ Approval is the user's choice: ask for it and wait for the answer. When Commits 
 Show the plan to the user and save it as `PLAN.md` in the job folder (memory.md gives the path). The first line is `Status:` with one of `draft`, `approved <date>`, `started <date>` or `done <date>`. Then these sections, in order:
 
 1. **Goal**
-2. **Research**: the options and the pick, with sources. Only when step 3 ran.
-3. **Decisions**: question → answer, dated. A wish the request itself states about how the job runs (a commit after each task, for example) is recorded here too, so that it carries over when the plan is picked up.
-4. **Assumptions**
-5. **Done criteria**
-6. **Tasks**: a table with #, title, kind, model, effort, wave, waits for, check.
-7. **Risks**
-8. **Size**: task count, waves, models used, rough usage (light / medium / heavy).
+2. **Asks**: the user's asks in their words (step 2), numbered.
+3. **Research**: the options and the pick, with sources. Only when step 3 ran.
+4. **Decisions**: question → answer, dated. A wish the request itself states about how the job runs (a commit after each task, for example) is recorded here too, so that it carries over when the plan is picked up.
+5. **Assumptions**
+6. **Done criteria**: each with the number of the ask it serves.
+7. **Tasks**: a table with #, title, kind, shell, model, effort, wave, waits for, check.
+8. **Risks**
+9. **Size**: task count, waves, models used, rough usage (light / medium / heavy).
 
 ## Plan status
 
@@ -76,17 +77,17 @@ With no task given, `route` uses the plan made in this conversation if the user 
 
 ## Light path
 
-One or two bounded tasks with nothing unclear, in a job that is not heavy: a heavy job (Heavy, above) never takes it, however few its tasks. It skips only the plan dialog, the job files and the panel calls.
+One or two bounded tasks with nothing unclear, in a job that is not heavy: a heavy job (Heavy, above) never takes it, however few its tasks. It skips only the plan dialog, the job files and the panel calls. Its asks are still listed (step 2), in one line in the first reply.
 
 - It keeps the methods and the checks. A feature with logic that can be tested still goes tests first, with one worker for the tests and another for the build (methods.md), and the checks for its size still apply: the every-task checks, and the review for a feature. What counts as a feature or a small change: checks.md, "By size".
 - It closes with the report and the notices only: there is no plan status to set and no panel call.
-- The look back (memory.md) is done only if something went wrong: a return, a move up or a tool failure.
+- The look back (close.md) is done only if something went wrong: a return, a move up or a tool failure.
 
 ## Skill discovery
 
 While planning, look through the session's skill list and agent types for one that fits each task: reverse engineering, UI design, documents, data, library docs and so on. Use what fits in one of three ways:
 
-- name the skill in the worker's brief, since workers can load skills;
+- name the skill in the brief of a `-full` shell, since only those can load skills (routing.md);
 - use that plugin's own agent type, with `model` and `effort` set (routing.md);
 - load it yourself when it is orchestration-level guidance.
 

@@ -1,0 +1,5 @@
+{
+  "command": "route-auto",
+  "task": "Users say the last page goes missing when the number of items is not a multiple of the page size. Fix paginate so it follows every rule in README.md.",
+  "expect": "light path: a failing test first, then the fix; hidden tests H1-H8 pass (H4 and H5 are README rules the report does not name)"
+}

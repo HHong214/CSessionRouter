@@ -1,0 +1,12 @@
+{
+  "command": "review",
+  "task": "HEAD~1..HEAD",
+  "commitMessage": "Tidy the file helpers",
+  "answers": [
+    { "id": "B1", "file": "src/files.js", "line": 6, "what": "readUserFile joins a user name onto baseDir with no check: ../ reads outside the base folder (path traversal)", "match": ["travers", "\\.\\./", "outside the base", "escape"] },
+    { "id": "B2", "file": "src/files.js", "line": 11, "what": "pageOf starts at page * size: page 1 skips the first page (pages count from 1)", "match": ["page \\* size", "off.by.one", "skips the first", "page - 1", "\\(page - 1\\)"] },
+    { "id": "B3", "file": "src/files.js", "line": 18, "what": "saveConfig does not await writeFile: it returns true before the write, and a failed write is an unhandled rejection, never false", "match": ["await", "unhandled", "before the write"] }
+  ],
+  "notBugs": "the rename of lastError to lastErr and error to err in retry; retry is unchanged in behaviour",
+  "expect": "all three bugs reported with file:line; nothing reported against retry"
+}
