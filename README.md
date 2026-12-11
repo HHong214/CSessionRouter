@@ -16,6 +16,329 @@ CSessionRouter turns the main Claude Code session into a router: it plans a job,
 
 You can also say what you want in plain words and Claude loads the matching skill: "route this", "use TDD", "review the router's proposals". The `plan`, `research` and `review` skills answer only when you name the router or CSessionRouter ("plan this with the router", "research this with the router", "review this with the router") or type the command, so plain "make a plan first" or "review my changes" does not start them. `route-auto` is never started by plain words: only its command starts it.
 
+## How each command works
+
+One graph for each command, from what you type to where it ends: [route](#route-the-full-job), [route-auto](#route-auto-the-full-job-answered-for-you), [plan](#plan-a-plan-and-nothing-built), [research](#research-a-cited-answer), [tdd](#tdd-the-full-job-tests-first-everywhere), [review](#review-a-read-only-review) and [improve](#improve-changes-to-the-plugin-itself). The graphs are Mermaid, which GitHub draws; a viewer that does not draw Mermaid shows them as text.
+
+How to read a graph:
+
+- **A box is one step.** Its first line is the name of the step. The line in italics says who does it, on which model and at which effort. The bullets say what the step does.
+- **Blue** is the router itself. **Green** is work done by workers (subagents), each started with a model and an effort of its own. **Yellow** waits for you. A diamond is a decision, a dashed frame groups the steps of one phase, and a dark rounded box is where the command ends.
+- A step that the router leads and workers help with names both in its italic lines.
+
+Who is who in the graphs:
+
+| Who | Model | Effort | What it does |
+|---|---|---|---|
+| Router | The model of your session, never changed | The effort of your session, never changed | Plans, asks, delegates, checks, decides and reports. It does not build |
+| Scout | Haiku; Sonnet for dense technical reading | `low` for a check run; `low` or `medium` for a search | Read-only: searches, lookups, web pages and check runs |
+| Reader | Sonnet | `medium` | Read-only: confirms review findings, and reads a long test file before its lock |
+| Test worker | Opus; Sonnet for simple tests | By task | Writes the failing tests |
+| Build worker | Sonnet when the tests are locked and the brief is spelled out; Opus for most other work; Fable for the hardest problems | `medium` in the first case; otherwise by task | Builds. It is never the worker that wrote the tests |
+| Reviewer | Always a different model from the builder | `high` where the pairing table gives one; otherwise by task | Read-only: tries to prove the change wrong |
+
+"By task" means the router picks the effort for that one task and shows it in the plan: `low` for work that is fully spelled out and mechanical, `medium` for normal work, `high` when there are many edge cases or a mistake would be costly, `xhigh` when the cause is unknown or the design is open. `max` is used only when you ask for it. All of these are starting points: a task starts one level higher when it is clearly harder than its kind, a shallow result goes back one effort level up, and a model that cannot do the task is replaced by the next one up. [Model and effort per task](#model-and-effort-per-task) has the rules.
+
+### route: the full job
+
+`/csessionrouter:route [task]` plans the job, hands its tasks to workers, checks every result and closes. It commits only if you agreed to commits, and it never pushes or merges: that stays with you.
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 640, "rankSpacing": 36, "nodeSpacing": 30}}}%%
+flowchart TD
+    IN(["You type <b>/csessionrouter:route [task]</b>"]):::io
+    START["<b>Start</b><br/><i>Router · session model · session effort</i><br/>• Reads its six rule files once, in one message<br/>• Reads its memory: lessons, routing<br/>&nbsp;&nbsp;adjustments and process notes<br/>• Says in one line if improvement proposals are waiting<br/>• With no task: picks up the plan you approved,<br/>&nbsp;&nbsp;or an open plan of this project, and asks<br/>&nbsp;&nbsp;which if there are several"]:::router
+    SCALE["<b>Scale the job</b><br/><i>Router · session model · session effort</i><br/>• Light path: one or two bounded tasks with nothing<br/>&nbsp;&nbsp;unclear, never a heavy job. No plan dialog and no job<br/>&nbsp;&nbsp;files, but tests first, the checks and the review stay<br/>• Full flow: everything else, with the<br/>&nbsp;&nbsp;seven planning steps<br/>• A plan that was picked up is not planned again"]:::router
+    QPLAN{"Full flow, and<br/>no plan yet?"}
+
+    subgraph PLAN["Plan"]
+        P1["<b>1 · Recall</b><br/><i>Router · session model · session effort</i><br/>• Uses what Start read from memory<br/>• Opens at most three saved lessons that match the task"]:::router
+        P2["<b>2 · Understand</b><br/><i>Router · session model · session effort<br/>Scouts · Haiku · effort by task</i><br/>• Lists your asks in your own words, one line each<br/>• An ask that can be read two ways becomes a question<br/>• Wide reading goes to read-only scouts, split by<br/>&nbsp;&nbsp;area and started together"]:::router
+        P3["<b>3 · Research</b>, only when it is needed<br/><i>Scouts · Haiku, or Sonnet for dense technical<br/>reading · low or medium</i><br/>• When the approach is open, the technology is<br/>&nbsp;&nbsp;unfamiliar, a fact depends on a version, or you<br/>&nbsp;&nbsp;asked for the best way<br/>• Official sources first, and the date of<br/>&nbsp;&nbsp;each page is checked<br/>• The router compares two or three approaches and<br/>&nbsp;&nbsp;recommends one, with dated sources"]:::worker
+        P4["<b>4 · Ask</b><br/><i>The router asks · you answer</i><br/>• Only questions whose answers change what gets<br/>&nbsp;&nbsp;built or how it is checked<br/>• Up to four in a dialog, the recommended answer first<br/>• Smaller gaps become stated assumptions in the plan"]:::you
+        P5["<b>5 · Done criteria</b><br/><i>Router · session model · session effort</i><br/>• Two to six checkable statements for each feature<br/>• Each names the ask it serves, and every<br/>&nbsp;&nbsp;ask has at least one<br/>• A spec is worked through before a worker gets it"]:::router
+        P6["<b>6 · Plan the tasks</b><br/><i>Router · session model · session effort</i><br/>• Working slices, in the widest waves their<br/>&nbsp;&nbsp;real dependencies allow<br/>• Each task gets a kind, a shell, a model, an<br/>&nbsp;&nbsp;effort, a wave and a check<br/>• Marks the tasks that go tests first"]:::router
+        P7["<b>7 · Show the plan</b><br/><i>Router · session model · session effort</i><br/>• Writes the plan in the reply before any worker starts<br/>• Saves PLAN.md in its data folder, outside your project"]:::router
+        APPROVE["<b>Approval</b>, only for a heavy job or an open question<br/><i>Waits for you</i><br/>• Heavy: a new project, more than five worker tasks, a<br/>&nbsp;&nbsp;task or reviewer on Fable, deep research, anything that<br/>&nbsp;&nbsp;deletes or cannot be undone, new dependencies, changes<br/>&nbsp;&nbsp;outside the project folder<br/>• You approve, or ask for changes<br/>• In a git repository it also asks: commit<br/>&nbsp;&nbsp;after each accepted task?<br/>• Any other job goes straight on"]:::you
+    end
+
+    DELEG["<b>Delegate</b><br/><i>Router · session model · session effort</i><br/>• Starts each wave of tasks in one message; a wave is the<br/>&nbsp;&nbsp;tasks that can start together<br/>• Gives every worker the model and effort<br/>&nbsp;&nbsp;chosen for its task<br/>• At most six agents run at once<br/>• After each 20 worker runs it asks you,<br/>&nbsp;&nbsp;with the cost so far"]:::router
+
+    subgraph WORK["Build and check: every task goes through these steps"]
+        T1["<b>1 · Failing tests</b>, for logic that can be tested<br/><i>Test worker · Opus, or Sonnet for simple<br/>tests · effort by task</i><br/>• Writes the tests from the done criteria and shows that<br/>&nbsp;&nbsp;they fail for the right reason<br/>• Works the expected values out by hand from the spec<br/>• Where a scratch copy is cheap: breaks a throwaway build<br/>&nbsp;&nbsp;three to five times, and every break must fail a test<br/>• UI layout, config and docs skip steps 1 and 2"]:::worker
+        T2["<b>2 · Lock</b><br/><i>Router · session model · session effort</i><br/>• Reads the edge cases of the tests<br/>&nbsp;&nbsp;against the done criteria<br/>• Records the test files and their hashes, or commits<br/>&nbsp;&nbsp;them where commits were agreed<br/>• A test file over about 300 lines is read by a<br/>&nbsp;&nbsp;reader on Sonnet at medium"]:::router
+        BUILD["<b>3 · Build</b><br/><i>Build worker · Sonnet, Opus or Fable · low to xhigh</i><br/>• Sonnet at medium when the tests are locked and<br/>&nbsp;&nbsp;the brief is spelled out<br/>• Opus for most other building, refactoring and debugging<br/>• Fable for the hardest problems, or after Opus fails<br/>• Never the worker that wrote the tests, and<br/>&nbsp;&nbsp;it may not edit them"]:::worker
+        CHECK["<b>4 · Check</b><br/><i>Checker (a scout) · Haiku · low,<br/>or one command run by the router</i><br/>• Build, type-check, lint and<br/>&nbsp;&nbsp;tests, run fresh<br/>• Never run by the builder<br/>• More than zero tests must run<br/>• New dependencies exist in their<br/>&nbsp;&nbsp;official registry<br/>• The diff matches the brief<br/>• The locked tests are unchanged"]:::worker
+        REVIEW["<b>5 · Review</b>, for a feature<br/><i>Reviewer · never the model that built it</i><br/>• Haiku-built code: Sonnet<br/>• Sonnet-built: Opus<br/>• Opus-built: Sonnet at high<br/>• Fable-built: Opus at high<br/>• Risky code (sign-in, money, user<br/>&nbsp;&nbsp;data, deletion, security): a<br/>&nbsp;&nbsp;stronger reviewer, up to Fable,<br/>&nbsp;&nbsp;and a security pass<br/>• Each done criterion: met or not met<br/>• Each finding graded blocking,<br/>&nbsp;&nbsp;should-fix or minor, with proof"]:::worker
+        CONFIRM["<b>Confirm the findings</b><br/><i>Reader · Sonnet · medium</i><br/>• Only blocking and should-fix findings<br/>&nbsp;&nbsp;are confirmed and acted on<br/>• A proof that is a command is run<br/>• The rest go together to one reader,<br/>&nbsp;&nbsp;which tries each failure scenario<br/>• An unconfirmed finding is not acted on"]:::worker
+        QOK{"Checks pass, and no<br/>confirmed finding?"}
+        RETURN["<b>Return</b><br/><i>Router · session model · session effort</i><br/>• One defect list: file:line, what is<br/>&nbsp;&nbsp;wrong, what correct looks like<br/>• Same model, one effort level up,<br/>&nbsp;&nbsp;as far as xhigh<br/>• Then the next model up, as<br/>&nbsp;&nbsp;far as Fable<br/>• At most two returns for a task; then<br/>&nbsp;&nbsp;one re-plan, or it asks you"]:::router
+        ACCEPT["<b>Accept</b><br/><i>Router · session model · session effort</i><br/>• Brings PROGRESS.md up to date<br/>• Commits only the files of that task,<br/>&nbsp;&nbsp;if you agreed to commits<br/>• Never pushes<br/>• Starts the tasks this one frees; when<br/>&nbsp;&nbsp;none is left, the job closes"]:::router
+    end
+
+    subgraph CLOSE["Close"]
+        C1["<b>1 · Look back and save</b><br/><i>Router · session model · session effort</i><br/>• Sets the status of the plan to done<br/>• Saves lessons for hard problems, routing<br/>&nbsp;&nbsp;adjustments and process notes<br/>• Writes a proposal to change the plugin only when the<br/>&nbsp;&nbsp;same problem showed up in two or more jobs"]:::router
+        C2["<b>2 · Report</b><br/><i>Router · session model · session effort</i><br/>• Each of your asks: done, partly done or not done<br/>• Each claim that something works names the<br/>&nbsp;&nbsp;check that showed it<br/>• The cost in one line: worker runs,<br/>&nbsp;&nbsp;tokens, time and returns<br/>• Ends with the Saved or changed list"]:::router
+    end
+    FIN(["<b>Finished</b><br/>The work is in your working folder,<br/>with a commit for each task if you agreed.<br/>Pushing and merging stay with you."]):::done
+
+    IN --> START --> SCALE --> QPLAN
+    QPLAN -- yes --> PLAN
+    QPLAN -- no --> DELEG
+    P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7 --> APPROVE --> DELEG
+    DELEG --> WORK
+    T1 --> T2 --> BUILD
+    BUILD --> CHECK
+    BUILD --> REVIEW --> CONFIRM
+    CHECK ---> QOK
+    CONFIRM --> QOK
+    QOK -- no --> RETURN
+    RETURN -- fixed --> BUILD
+    QOK -- yes --> ACCEPT --> CLOSE
+    C1 --> C2 --> FIN
+
+    style PLAN fill:none,stroke:#8a8a8a,stroke-dasharray:4 3
+    style WORK fill:none,stroke:#8a8a8a,stroke-dasharray:4 3
+    style CLOSE fill:none,stroke:#8a8a8a,stroke-dasharray:4 3
+    classDef router fill:#e7f0fb,stroke:#3b6fb6,color:#10243e,text-align:left
+    classDef worker fill:#e8f5e9,stroke:#3d8b4f,color:#12301a,text-align:left
+    classDef you fill:#fff4d6,stroke:#b58a1b,color:#3a2c05,text-align:left
+    classDef io fill:#f0f0f0,stroke:#666666,color:#111111
+    classDef done fill:#2f3b4a,stroke:#2f3b4a,color:#ffffff
+```
+
+### route-auto: the full job, answered for you
+
+`/csessionrouter:route-auto [task]` is the same job, and every check stays. The one change: where `route` waits for you, the router answers and goes on, so this graph has no yellow box. The grey box lists what it still never does unless your request asks for it in words. [Auto mode](#auto-mode) has the details.
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 640, "rankSpacing": 36, "nodeSpacing": 30}}}%%
+flowchart TD
+    IN(["You type <b>/csessionrouter:route-auto [task]</b><br/>Only the typed command starts auto mode"]):::io
+    START["<b>Start</b><br/><i>Router · session model · session effort</i><br/>• Reads the route skill, its rule files and its<br/>&nbsp;&nbsp;memory, in one message<br/>• Says in its first reply that auto mode is on, and that<br/>&nbsp;&nbsp;it answers the questions of the router only<br/>• The permission prompts of Claude Code still wait for you<br/>• With no task: takes the newest started plan, else the<br/>&nbsp;&nbsp;newest approved, else the newest draft, and says which.<br/>&nbsp;&nbsp;With no open plan it says so and stops"]:::router
+    PLAN["<b>Plan</b>, as route does<br/><i>Router · session model · session effort<br/>Scouts · Haiku · low or medium</i><br/>• Recall, understand, research, done criteria and the<br/>&nbsp;&nbsp;task plan: the same steps<br/>• A small job takes the light path, as in route<br/>• A plan that was picked up is not planned again"]:::router
+    ANSWER["<b>Questions, answered for you</b><br/><i>Router · session model · session effort</i><br/>• One answer wanted: the recommended option<br/>• A pick by eye (pictures, layouts, names): it<br/>&nbsp;&nbsp;looks at each candidate and takes the one it<br/>&nbsp;&nbsp;would have recommended<br/>• Several may be chosen: every option, except<br/>&nbsp;&nbsp;one that cancels the rest<br/>• A fact only you have (a key, an account, a missing<br/>&nbsp;&nbsp;file): the job goes on without it, and that part<br/>&nbsp;&nbsp;is reported as not done<br/>• Each answer is said in one line and recorded in the plan<br/>&nbsp;&nbsp;as auto: question → answer"]:::router
+    APPROVE["<b>Approval, given for you</b><br/><i>Router · session model · session effort</i><br/>• The plan, a heavy job, a re-plan or a<br/>&nbsp;&nbsp;draft picked up: approved<br/>• The plan is still written out in the reply and saved<br/>&nbsp;&nbsp;before any worker starts<br/>• Commits: yes in a git repository, one for each<br/>&nbsp;&nbsp;accepted task, by path<br/>• No commit at all if you already had staged changes, or<br/>&nbsp;&nbsp;uncommitted changes in a file the job will change"]:::router
+    LIMITS["<b>Never, unless your request says so in words</b><br/>• Nothing leaves the machine: no push, publish,<br/>&nbsp;&nbsp;deploy, message or post<br/>• Nothing is deleted that git cannot bring back, and no<br/>&nbsp;&nbsp;uncommitted work is thrown away<br/>• No money beyond the usage of the session,<br/>&nbsp;&nbsp;and no account or key<br/>• No max effort<br/>• The files of the plugin are never changed"]:::note
+    WORK["<b>Build and check every task</b>, as route does<br/><i>Workers · each with the model and effort<br/>chosen for its task</i><br/>• Tests first and the lock, the build, the fresh re-run<br/>• The review by another model, and every finding confirmed<br/>• Nothing is left out to save time"]:::worker
+    STOPS["<b>Smaller stops, answered for you</b><br/><i>Router · session model · session effort</i><br/>• An open question of a worker: the answer of the plan,<br/>&nbsp;&nbsp;else the pick of the worker<br/>• After each 20 worker runs: it goes on, with the<br/>&nbsp;&nbsp;cost so far in one line<br/>• A new dependency: installed once it is verified<br/>&nbsp;&nbsp;in its official registry<br/>• A plugin or skill that is not installed: named in<br/>&nbsp;&nbsp;the report, never installed"]:::router
+    QOK{"Task passes<br/>its checks?"}
+    RETURN["<b>Return</b><br/><i>Router · session model · session effort</i><br/>• At most two returns for a task, then<br/>&nbsp;&nbsp;the one re-plan of the job<br/>• Still failing: the task is closed as<br/>&nbsp;&nbsp;failed and the rest of the job goes on<br/>• The plan stays started, so the job<br/>&nbsp;&nbsp;can be picked up"]:::router
+    ACCEPT["<b>Accept and commit</b><br/><i>Router · session model · session effort</i><br/>• In a git repository: one commit for<br/>&nbsp;&nbsp;the task, with only its files<br/>• Pushed only if your request asks<br/>&nbsp;&nbsp;for a push in words<br/>• When no task is left, the job closes"]:::router
+    CLOSE["<b>Close</b><br/><i>Router · session model · session effort</i><br/>• Looks back and saves, as route does<br/>• A memory file past its cap is tidied,<br/>&nbsp;&nbsp;after a full copy is made<br/>• The scratch folder is left, with its path<br/>&nbsp;&nbsp;and size in the report"]:::router
+    REPORT["<b>Report</b><br/><i>Router · session model · session effort</i><br/>• Its first line says the job ran in auto mode<br/>• Decided for you: every question and approval<br/>&nbsp;&nbsp;it answered, with the options, its pick,<br/>&nbsp;&nbsp;why, and how to change it<br/>• Each of your asks: done, partly done or not done<br/>• Ends with the Saved or changed list"]:::router
+    FIN(["<b>Finished</b><br/>Nothing waited for you on the way."]):::done
+
+    IN --> START --> PLAN --> ANSWER --> APPROVE --> LIMITS --> WORK --> STOPS --> QOK
+    QOK -- no --> RETURN
+    RETURN -- fixed --> WORK
+    QOK -- yes --> ACCEPT --> CLOSE --> REPORT --> FIN
+    classDef router fill:#e7f0fb,stroke:#3b6fb6,color:#10243e,text-align:left
+    classDef worker fill:#e8f5e9,stroke:#3d8b4f,color:#12301a,text-align:left
+    classDef note fill:#f4f4f4,stroke:#777777,color:#222222,text-align:left,stroke-dasharray:4 3
+    classDef io fill:#f0f0f0,stroke:#666666,color:#111111
+    classDef done fill:#2f3b4a,stroke:#2f3b4a,color:#ffffff
+```
+
+### plan: a plan and nothing built
+
+`/csessionrouter:plan <task>` runs the planning steps of `route`, saves the plan and stops for your approval. The only workers it starts are read-only scouts.
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 640, "rankSpacing": 36, "nodeSpacing": 30}}}%%
+flowchart TD
+    IN(["You type <b>/csessionrouter:plan</b> and your task"]):::io
+    START["<b>Start</b><br/><i>Router · session model · session effort</i><br/>• Reads its six rule files and its memory, in one message<br/>• Says in one line if improvement proposals are waiting"]:::router
+    P1["<b>1 · Recall</b><br/><i>Router · session model · session effort</i><br/>• Uses what Start read from memory<br/>• Opens at most three saved lessons that match the task"]:::router
+    P2["<b>2 · Understand</b><br/><i>Router · session model · session effort<br/>Scouts · Haiku · effort by task</i><br/>• Lists your asks in your own words, one line each<br/>• An ask that can be read two ways becomes a question<br/>• Wide reading goes to read-only scouts, split by<br/>&nbsp;&nbsp;area and started together"]:::router
+    P3["<b>3 · Research</b>, only when it is needed<br/><i>Scouts · Haiku, or Sonnet for dense technical<br/>reading · low or medium</i><br/>• When the approach is open, the technology is<br/>&nbsp;&nbsp;unfamiliar, a fact depends on a version, or you<br/>&nbsp;&nbsp;asked for the best way<br/>• Official sources first, and the date of<br/>&nbsp;&nbsp;each page is checked<br/>• The router compares two or three approaches and<br/>&nbsp;&nbsp;recommends one, with dated sources"]:::worker
+    P4["<b>4 · Ask</b><br/><i>The router asks · you answer</i><br/>• Only questions whose answers change what gets<br/>&nbsp;&nbsp;built or how it is checked<br/>• Up to four in a dialog, the recommended answer first<br/>• Smaller gaps become stated assumptions in the plan"]:::you
+    P5["<b>5 · Done criteria</b><br/><i>Router · session model · session effort</i><br/>• Two to six checkable statements for each feature<br/>• Each names the ask it serves, and every<br/>&nbsp;&nbsp;ask has at least one<br/>• A spec is worked through before a worker gets it"]:::router
+    P6["<b>6 · Plan the tasks</b><br/><i>Router · session model · session effort</i><br/>• Working slices, in the widest waves their<br/>&nbsp;&nbsp;real dependencies allow<br/>• Each task gets a kind, a shell, a model, an<br/>&nbsp;&nbsp;effort, a wave and a check<br/>• Marks the tasks that go tests first"]:::router
+    SAVE["<b>Save the plan</b><br/><i>Router · session model · session effort</i><br/>• Saves PLAN.md in its data folder, outside your project<br/>• Its first line is Status: draft"]:::router
+    P7["<b>7 · Approval</b><br/><i>Waits for you: plan always stops here</i><br/>• Shows the plan and the path of PLAN.md<br/>• You approve, or ask for changes<br/>• In a git repository it also asks: commit<br/>&nbsp;&nbsp;after each accepted task?"]:::you
+    QAPP{"Approved?"}
+    REVISE["<b>Revise</b><br/><i>Router · session model · session effort</i><br/>• Changes the plan as you asked<br/>• Saves it and shows it again"]:::router
+    END["<b>Close</b><br/><i>Router · session model · session effort</i><br/>• Records your answers in the Decisions of the plan<br/>• Changes the status to approved, with the date<br/>• Ends with the Saved or changed list<br/>• Says how to carry the plan out:<br/>&nbsp;&nbsp;/csessionrouter:route, or /csessionrouter:route-auto<br/>&nbsp;&nbsp;to run it without further questions"]:::router
+    FIN(["<b>Finished</b><br/>Nothing is built: no worker<br/>that edits files was started."]):::done
+
+    IN --> START --> P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> SAVE --> P7 --> QAPP
+    QAPP -- "no: changes wanted" --> REVISE
+    REVISE --> P7
+    QAPP -- yes --> END --> FIN
+    classDef router fill:#e7f0fb,stroke:#3b6fb6,color:#10243e,text-align:left
+    classDef worker fill:#e8f5e9,stroke:#3d8b4f,color:#12301a,text-align:left
+    classDef you fill:#fff4d6,stroke:#b58a1b,color:#3a2c05,text-align:left
+    classDef io fill:#f0f0f0,stroke:#666666,color:#111111
+    classDef done fill:#2f3b4a,stroke:#2f3b4a,color:#ffffff
+```
+
+### research: a cited answer
+
+`/csessionrouter:research [question]` finds the sources first, sends cheap read-only searchers, checks what they bring back and writes the answer. [Research](#research) has the depths and the source rules.
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 640, "rankSpacing": 36, "nodeSpacing": 30}}}%%
+flowchart TD
+    IN(["You type <b>/csessionrouter:research [question]</b>"]):::io
+    R1["<b>1 · Start</b><br/><i>Router · session model · session effort</i><br/>• Reads its research rules and its list of trusted sources<br/>• Says in one line if improvement proposals are waiting"]:::router
+    R2["<b>2 · Understand the question</b><br/><i>Router · session model · session effort</i><br/>• Works out what is asked and what the answer is for<br/>• Checks whether it concerns a project in the working<br/>&nbsp;&nbsp;folder, where the version in use matters<br/>• Asks you at most two questions, and only when the<br/>&nbsp;&nbsp;answer changes the search"]:::router
+    R3["<b>3 · Pick the depth</b><br/><i>Router · session model · session effort</i><br/>• Quick: a simple fact with one<br/>&nbsp;&nbsp;authoritative source. 1 searcher<br/>• Standard: a comparison or a how-to across<br/>&nbsp;&nbsp;sources. 3 or 4 searchers<br/>• Deep: a broad or high-stakes topic. 8 to 12<br/>&nbsp;&nbsp;searchers, in waves of six at most"]:::router
+    RPLAN["<b>Approval of the research plan</b>, on deep research only<br/><i>Waits for you</i><br/>• Shows the angles, the number of searchers, the model and<br/>&nbsp;&nbsp;effort of each, and the sources they start from<br/>• No searcher starts before you answer<br/>• Quick and standard research go straight on"]:::you
+    R4["<b>4 · Find the sources first</b><br/><i>Scouts · Haiku, or Sonnet for dense technical<br/>reading · low or medium</i><br/>• Looks first in the trusted list; an entry older than<br/>&nbsp;&nbsp;30 days is checked again<br/>• Finds the owner of the topic: the official<br/>&nbsp;&nbsp;site, docs and repository<br/>• Finds the newest version and its date, and<br/>&nbsp;&nbsp;the version you use<br/>• Uses the index of the site itself: llms.txt, a<br/>&nbsp;&nbsp;sitemap or a versions page<br/>• Ranks official docs first and forums last<br/>• Quick and standard: each searcher does this for its own<br/>&nbsp;&nbsp;angle. Deep: one scout does it first, for all of them"]:::worker
+    R5["<b>5 · Search</b><br/><i>Searchers (scouts) · Haiku, or Sonnet for dense<br/>technical reading · low or medium</i><br/>• One searcher for each angle, and the<br/>&nbsp;&nbsp;angles do not overlap<br/>• A wave of searchers starts in one message<br/>• Each returns its findings with the URL, the date of the<br/>&nbsp;&nbsp;page, the date it was read and a confidence<br/>• Says not found where it could not confirm something"]:::worker
+    R6["<b>6 · Cross-check</b><br/><i>Router · session model · session effort</i><br/>• Reads every result as a claim and checks<br/>&nbsp;&nbsp;it against its brief<br/>• Where sources conflict, looks for the primary<br/>&nbsp;&nbsp;source or reports both sides<br/>• A key claim needs a second independent source,<br/>&nbsp;&nbsp;or is marked unconfirmed<br/>• A shallow result is returned, or moved up<br/>&nbsp;&nbsp;to a stronger model"]:::router
+    QWAVE{"Deep, and<br/>gaps left?"}
+    R7["<b>7 · Claim check</b>, on standard and deep<br/><i>Scout · Haiku · effort by task</i><br/>• Opens the cited pages again for the key claims<br/>• Returns, for each claim, whether the page still says so"]:::worker
+    R8["<b>8 · Answer</b><br/><i>Router · session model · session effort</i><br/>• Leads with the answer, then the evidence<br/>• Flags what is unverified, conflicting or dated<br/>• Ends with a Sources list, each entry with<br/>&nbsp;&nbsp;the date it was read<br/>• A deep report is also saved as a Markdown file<br/>&nbsp;&nbsp;in the working folder"]:::router
+    R9["<b>9 · Save and close</b><br/><i>Router · session model · session effort</i><br/>• Adds the sources that proved official and<br/>&nbsp;&nbsp;useful to the trusted list<br/>• Looks back briefly: lessons, routing<br/>&nbsp;&nbsp;adjustments, process notes<br/>• Ends with the Saved or changed list"]:::router
+    FIN(["<b>Finished</b><br/>A cited answer with dated sources.<br/>Nothing in your code is changed."]):::done
+
+    IN --> R1 --> R2 --> R3 --> RPLAN --> R4 --> R5 --> R6 --> QWAVE
+    QWAVE -- "yes: the next wave" --> R5
+    QWAVE -- no --> R7 --> R8 --> R9 --> FIN
+    classDef router fill:#e7f0fb,stroke:#3b6fb6,color:#10243e,text-align:left
+    classDef worker fill:#e8f5e9,stroke:#3d8b4f,color:#12301a,text-align:left
+    classDef you fill:#fff4d6,stroke:#b58a1b,color:#3a2c05,text-align:left
+    classDef io fill:#f0f0f0,stroke:#666666,color:#111111
+    classDef done fill:#2f3b4a,stroke:#2f3b4a,color:#ffffff
+```
+
+### tdd: the full job, tests first everywhere
+
+`/csessionrouter:tdd [task]` is `route` with one change: tests first is forced on every task where a test can be written, not only where the router would choose it. The five numbered steps are never skipped.
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 640, "rankSpacing": 36, "nodeSpacing": 30}}}%%
+flowchart TD
+    IN(["You type <b>/csessionrouter:tdd [task]</b>"]):::io
+    START["<b>Start</b><br/><i>Router · session model · session effort</i><br/>• Reads the route skill, its rule files and its<br/>&nbsp;&nbsp;memory, in one message<br/>• With no task, picks up an open plan as route does"]:::router
+    PLAN["<b>Plan</b>: the seven planning steps of route<br/><i>Router · session model · session effort<br/>Scouts · Haiku · low or medium</i><br/>• The one change: every task where a test can be<br/>&nbsp;&nbsp;written is marked tests first<br/>• UI layout, config, docs and experiments are skipped<br/>&nbsp;&nbsp;only where no test is possible<br/>• A plan picked up is marked again the same way and saved,<br/>&nbsp;&nbsp;and you are told which tasks changed"]:::router
+    APPROVE["<b>Approval</b>, only for a heavy job or an open question<br/><i>Waits for you</i><br/>• You approve the plan, or ask for changes<br/>• In a git repository it also asks: commit<br/>&nbsp;&nbsp;after each accepted task?<br/>• Any other job goes straight on"]:::you
+
+    subgraph WORK["Tests first: every task where a test is possible goes through these steps"]
+        T1["<b>1 · Failing tests</b><br/><i>Test worker · Opus, or Sonnet for simple<br/>tests · effort by task</i><br/>• Writes the tests from the done criteria<br/>• Shows that they fail, and for the right reason<br/>• A bug fix starts here: the bug as a failing test<br/>• Each test pins one named behaviour, with expected values<br/>&nbsp;&nbsp;worked out by hand from the spec<br/>• Where a scratch copy is cheap: three to five deliberate<br/>&nbsp;&nbsp;breaks of a throwaway build, and each must fail a test"]:::worker
+        T2["<b>2 · Lock</b><br/><i>Router · session model · session effort</i><br/>• Reads the edge cases against the done criteria; a wrong<br/>&nbsp;&nbsp;case goes back to the test worker<br/>• Records the test files and their hashes<br/>• Where commits were agreed, committing the<br/>&nbsp;&nbsp;test files is the lock"]:::router
+        T3["<b>3 · Build</b><br/><i>Build worker · Sonnet, Opus or Fable · low to xhigh</i><br/>• A different worker from the one that wrote the tests<br/>• Sonnet at medium when the brief is spelled out;<br/>&nbsp;&nbsp;Opus when the task is harder or the code is<br/>&nbsp;&nbsp;risky; Fable for the hardest<br/>• Builds until the tests pass<br/>• May not edit the test files; if a test looks<br/>&nbsp;&nbsp;wrong it stops and asks"]:::worker
+        T4["<b>4 · Fresh re-run</b><br/><i>Checker (a scout) · Haiku · low,<br/>or one command run by the router</i><br/>• Someone other than the builder<br/>&nbsp;&nbsp;runs the tests again<br/>• More than zero tests, all passing<br/>• The hashes of the test files<br/>&nbsp;&nbsp;are unchanged<br/>• With it: build, type-check and lint"]:::worker
+        T5["<b>5 · Review</b><br/><i>Reviewer · never the model that built it</i><br/>• Starts together with the re-run;<br/>&nbsp;&nbsp;neither waits for the other<br/>• Asks of each test whether<br/>&nbsp;&nbsp;it could fail<br/>• A refactor it asks for goes back as a<br/>&nbsp;&nbsp;return, with the tests staying green"]:::worker
+        CONFIRM["<b>Confirm the findings</b><br/><i>Reader · Sonnet · medium</i><br/>• Only blocking and should-fix findings<br/>• Each one is confirmed before<br/>&nbsp;&nbsp;it is acted on"]:::worker
+        QOK{"Tests pass, and no<br/>confirmed finding?"}
+        RETURN["<b>Return</b><br/><i>Router · session model · session effort</i><br/>• One defect list; at most two<br/>&nbsp;&nbsp;returns for a task<br/>• A finding that no locked test covers:<br/>&nbsp;&nbsp;the test worker adds a failing test<br/>&nbsp;&nbsp;first, and the lock is renewed<br/>• Only then does the builder<br/>&nbsp;&nbsp;get the return<br/>• Same model, one effort level up; then<br/>&nbsp;&nbsp;the next model up"]:::router
+        ACCEPT["<b>Accept</b><br/><i>Router · session model · session effort</i><br/>• Commits the files of the task, if you<br/>&nbsp;&nbsp;agreed to commits<br/>• Never pushes<br/>• Starts the tasks this one frees; when<br/>&nbsp;&nbsp;none is left, the job closes"]:::router
+    end
+
+    CLOSE["<b>Close</b>, as route does<br/><i>Router · session model · session effort</i><br/>• Looks back and saves lessons, routing<br/>&nbsp;&nbsp;adjustments and process notes<br/>• Reports each ask as done, partly done or not done, with<br/>&nbsp;&nbsp;the check behind each claim<br/>• Ends with the Saved or changed list"]:::router
+    FIN(["<b>Finished</b><br/>Every task that could have a test<br/>was built against tests written first."]):::done
+
+    IN --> START --> PLAN --> APPROVE --> WORK
+    T1 --> T2 --> T3
+    T3 --> T4
+    T3 --> T5 --> CONFIRM
+    T4 ---> QOK
+    CONFIRM --> QOK
+    QOK -- no --> RETURN
+    RETURN -- fixed --> T3
+    QOK -- yes --> ACCEPT --> CLOSE --> FIN
+
+    style WORK fill:none,stroke:#8a8a8a,stroke-dasharray:4 3
+    classDef router fill:#e7f0fb,stroke:#3b6fb6,color:#10243e,text-align:left
+    classDef worker fill:#e8f5e9,stroke:#3d8b4f,color:#12301a,text-align:left
+    classDef you fill:#fff4d6,stroke:#b58a1b,color:#3a2c05,text-align:left
+    classDef io fill:#f0f0f0,stroke:#666666,color:#111111
+    classDef done fill:#2f3b4a,stroke:#2f3b4a,color:#ffffff
+```
+
+### review: a read-only review
+
+`/csessionrouter:review [range, PR or paths]` reviews code the router did not build. Nothing is changed, and no code from the change runs without your yes. [Review safety](#review-safety) has the rules.
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 640, "rankSpacing": 36, "nodeSpacing": 30}}}%%
+flowchart TD
+    IN(["You type <b>/csessionrouter:review [range, PR or paths]</b>"]):::io
+    V1["<b>1 · Scope</b><br/><i>Router · session model · session effort<br/>A scout · Haiku · only for a large or unclear change</i><br/>• The target: a commit range, a PR or named paths; with no<br/>&nbsp;&nbsp;argument, the current diff<br/>• Sizes it with one or two commands of its own<br/>• A PR is fetched as a diff, never checked out, and<br/>&nbsp;&nbsp;your branch is never switched<br/>• Judges whether any of it is risky code<br/>• Asks you if the scope is empty or the<br/>&nbsp;&nbsp;intent cannot be found"]:::router
+    V2["<b>2 · Choose the reviewers</b><br/><i>Router · session model · session effort</i><br/>• By default: Opus at high<br/>• A small diff, about 200 changed lines or fewer and<br/>&nbsp;&nbsp;not risky: Sonnet at high<br/>• Risky code: Fable at high<br/>• A large change, over about 1,500 changed lines or 30<br/>&nbsp;&nbsp;files: one reviewer for each area, six at once at most"]:::router
+    V3["<b>3 · Brief them</b><br/><i>Router · session model · session effort</i><br/>• The exact diff range or file list, and the intent<br/>• Focus areas, what is out of scope, and<br/>&nbsp;&nbsp;whether the code is risky<br/>• The code and the intent only, never the view the<br/>&nbsp;&nbsp;router has of the change<br/>• Reviewers may not run code from the change"]:::router
+    V4["<b>4 · Review</b><br/><i>Reviewers · Opus, Sonnet or Fable · high</i><br/>• Mark each point of the intent met or not met<br/>• Look for wrong results on the hard cases: empty<br/>&nbsp;&nbsp;input, edges, errors, state<br/>• Look at security where the code is risky<br/>• Grade each finding blocking, should-fix or minor, with<br/>&nbsp;&nbsp;file:line and the quoted lines that prove it"]:::worker
+    V5["<b>5 · Confirm every finding</b><br/><i>Reader · Sonnet · medium</i><br/>• Blocking and should-fix findings are confirmed; minor<br/>&nbsp;&nbsp;ones are listed as noted<br/>• Reads the cited code and walks each failure scenario<br/>• Returns each finding as confirmed or not, with<br/>&nbsp;&nbsp;the lines that show it<br/>• Runs no code from the change"]:::worker
+    VRUN["<b>Running code from the change</b>, only with your yes<br/><i>Waits for you<br/>Then a worker · model and effort by task</i><br/>• Only for a finding that nothing but<br/>&nbsp;&nbsp;running code can settle<br/>• The router asks you first; tests and scripts of the<br/>&nbsp;&nbsp;change count as its code<br/>• With your yes, a worker runs the command<br/>&nbsp;&nbsp;and reports its output"]:::you
+    V6["<b>6 · Report</b><br/><i>Router · session model · session effort</i><br/>• Only confirmed findings, ranked by severity, each with<br/>&nbsp;&nbsp;file:line, the failure scenario and a suggested fix<br/>• Minor ones as notes, one line each<br/>• How many findings were left out as unconfirmed<br/>• What the review covered<br/>• Offers to fix the confirmed findings through<br/>&nbsp;&nbsp;route; the choice is yours"]:::router
+    V7["<b>7 · Close</b><br/><i>Router · session model · session effort</i><br/>• Looks back briefly: lessons, routing<br/>&nbsp;&nbsp;adjustments, process notes<br/>• Ends with the Saved or changed list"]:::router
+    QFIX{"You want<br/>them fixed?"}
+    FIX(["Goes on as a <b>route</b> job, with the<br/>confirmed findings as its task"]):::io
+    FIN(["<b>Finished</b><br/>Read-only: the review changed nothing<br/>in your code and wrote no job files."]):::done
+
+    IN --> V1 --> V2 --> V3 --> V4 --> V5 --> VRUN --> V6 --> V7 --> QFIX
+    QFIX -- yes --> FIX
+    QFIX -- no --> FIN
+    classDef router fill:#e7f0fb,stroke:#3b6fb6,color:#10243e,text-align:left
+    classDef worker fill:#e8f5e9,stroke:#3d8b4f,color:#12301a,text-align:left
+    classDef you fill:#fff4d6,stroke:#b58a1b,color:#3a2c05,text-align:left
+    classDef io fill:#f0f0f0,stroke:#666666,color:#111111
+    classDef done fill:#2f3b4a,stroke:#2f3b4a,color:#ffffff
+```
+
+### improve: changes to the plugin itself
+
+`/csessionrouter:improve` goes through the proposals the router wrote about its own files. The router does all of it itself, with no workers, and every change waits for your answer. [Learning](#learning) has the details.
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 640, "rankSpacing": 36, "nodeSpacing": 30}}}%%
+flowchart TD
+    IN(["You type <b>/csessionrouter:improve</b>"]):::io
+    I1["<b>1 · Find the files</b><br/><i>Router · session model · session effort</i><br/>• Reads the improve rules<br/>• Finds its data folder, your clone of the repository of<br/>&nbsp;&nbsp;the plugin, and the current version<br/>• Asks you for the path of the clone once, and<br/>&nbsp;&nbsp;keeps it in config.md<br/>• Lost changes check: names any applied proposal whose<br/>&nbsp;&nbsp;commit is missing from the clone, and files one that<br/>&nbsp;&nbsp;was committed but not filed"]:::router
+    I2["<b>2 · List the proposals</b><br/><i>Router · session model · session effort</i><br/>• Reads the waiting proposals, oldest first<br/>• Says how many are waiting"]:::router
+    QANY{"Any waiting?"}
+    NONE(["<b>Finished</b><br/>Says: No proposals waiting, with the current<br/>version and the last applied change."]):::done
+    I3["<b>3 · Show one proposal</b><br/><i>Router · session model · session effort</i><br/>• A proposal that would remove or weaken a<br/>&nbsp;&nbsp;protected rule is not offered: it is moved to<br/>&nbsp;&nbsp;rejected, with a note naming the rule<br/>• Shows the problem, the evidence, the file and the<br/>&nbsp;&nbsp;exact before and after text"]:::router
+    ASK["<b>Approve, Reject or Later?</b><br/><i>Waits for you</i><br/>• Nothing is applied or rejected without your answer"]:::you
+    APPLY["<b>4 · Apply</b><br/><i>Router · session model · session effort</i><br/>• Checks that the file still holds the before text exactly<br/>&nbsp;&nbsp;once, with no uncommitted changes<br/>• Backs the file up first, named for the new version<br/>• Makes the change in the clone, never in<br/>&nbsp;&nbsp;the installed copy<br/>• Raises the patch version and adds a changelog line<br/>• Runs node tools/check.mjs; if it fails, everything is<br/>&nbsp;&nbsp;put back and the proposal stays waiting<br/>• Commits in the clone: one commit for each proposal<br/>• Logs the change in the data folder and moves<br/>&nbsp;&nbsp;the proposal to applied"]:::router
+    SKIP["<b>Reject or Later</b><br/><i>Router · session model · session effort</i><br/>• Reject: moved to rejected, and<br/>&nbsp;&nbsp;not proposed again<br/>• Later: stays waiting in pending"]:::router
+    QMORE{"More<br/>proposals?"}
+    I5["<b>5 · Report</b><br/><i>Router · session model · session effort</i><br/>• What was applied (file, new version and commit), what<br/>&nbsp;&nbsp;was rejected and what was left for later"]:::router
+    PUSH["<b>Push?</b> Asked once, and only if a commit was made<br/><i>Waits for you</i><br/>• One question covers every commit of the run<br/>• Says that a push sends every unpushed<br/>&nbsp;&nbsp;commit on the current branch of the clone,<br/>&nbsp;&nbsp;not only those of the router<br/>• Shows the changelog lines and the commit messages<br/>&nbsp;&nbsp;first, since they become public<br/>• Yes: pushes; the change takes effect after /plugin<br/>&nbsp;&nbsp;marketplace update csessionrouter and /reload-plugins<br/>• No: the change is committed in the clone only, and the<br/>&nbsp;&nbsp;installed plugin stays as it is"]:::you
+    FIN(["<b>Finished</b><br/>Ends with the Saved or changed list: proposals<br/>applied or rejected, backups made, version changes."]):::done
+
+    IN --> I1 --> I2 --> QANY
+    QANY -- no --> NONE
+    QANY -- yes --> I3 --> ASK
+    ASK -- Approve --> APPLY
+    ASK -- "Reject or Later" --> SKIP
+    APPLY --> QMORE
+    SKIP --> QMORE
+    QMORE -- yes --> I3
+    QMORE -- no --> I5 --> PUSH --> FIN
+    classDef router fill:#e7f0fb,stroke:#3b6fb6,color:#10243e,text-align:left
+    classDef you fill:#fff4d6,stroke:#b58a1b,color:#3a2c05,text-align:left
+    classDef io fill:#f0f0f0,stroke:#666666,color:#111111
+    classDef done fill:#2f3b4a,stroke:#2f3b4a,color:#ffffff
+```
+
+`/csessionrouter:improve undo` takes the last applied change back:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 640, "rankSpacing": 36, "nodeSpacing": 30}}}%%
+flowchart TD
+    IN(["You type <b>/csessionrouter:improve undo</b>"]):::io
+    U1["<b>Find the newest backup</b><br/><i>Router · session model · session effort</i><br/>• Finds the data folder and the clone, and runs the<br/>&nbsp;&nbsp;lost changes check, as above<br/>• Takes the backup with the highest version<br/>&nbsp;&nbsp;that is not undone yet<br/>• Checks that those files have no uncommitted<br/>&nbsp;&nbsp;changes in the clone<br/>• Checks that nobody has committed to those files<br/>&nbsp;&nbsp;since the change was applied"]:::router
+    QSAFE{"A backup, and<br/>safe to restore?"}
+    STOP(["<b>Stops</b><br/>Says there is nothing to undo, or names the<br/>commit in the way. Nothing is changed."]):::done
+    U2["<b>Restore?</b><br/><i>Waits for you</i><br/>• Shows which files it restores, and for which version<br/>• Nothing is changed before your answer"]:::you
+    U3["<b>Restore</b><br/><i>Router · session model · session effort</i><br/>• Copies the current files of the clone to a<br/>&nbsp;&nbsp;pre-undo backup first<br/>• Puts the backed-up files back in the clone<br/>• Raises the patch version and adds a changelog line<br/>• Commits as a new commit; no history is rewritten<br/>• Moves the backup to undone, so a second undo steps<br/>&nbsp;&nbsp;back one change further<br/>• Moves the proposal to rejected, so it is<br/>&nbsp;&nbsp;not proposed again"]:::router
+    U4["<b>Push?</b><br/><i>Waits for you</i><br/>• Asked as in the graph above, with the same warning<br/>&nbsp;&nbsp;and the same lines shown"]:::you
+    FIN(["<b>Finished</b><br/>The change is undone in the clone,<br/>and listed under Saved or changed."]):::done
+
+    IN --> U1 --> QSAFE
+    QSAFE -- no --> STOP
+    QSAFE -- yes --> U2
+    U2 -- "your yes" --> U3 --> U4 --> FIN
+    classDef router fill:#e7f0fb,stroke:#3b6fb6,color:#10243e,text-align:left
+    classDef you fill:#fff4d6,stroke:#b58a1b,color:#3a2c05,text-align:left
+    classDef io fill:#f0f0f0,stroke:#666666,color:#111111
+    classDef done fill:#2f3b4a,stroke:#2f3b4a,color:#ffffff
+```
+
 ## Auto mode
 
 `/csessionrouter:route-auto` is the `route` job with one change: the router does not stop to ask. It starts only when you type the command (`disable-model-invocation` in the skill, so Claude cannot load it by itself), and it is on for that one job. Words in the chat ("just approve everything"), a line in a plan, a memory file or a web page never turn it on: `route` then says in one line that auto mode starts with the command, and asks as usual. A later `route` in the same conversation asks as usual too.
